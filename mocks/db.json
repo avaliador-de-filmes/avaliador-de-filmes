@@ -25,6 +25,22 @@
       "updatedAt": "2026-11-18T12:00:00.000Z"
     }
   ],
+  "authCredentials": [
+    {
+      "id": "ac_u_1",
+      "userId": "u_1",
+      "credentialDigest": "sim:Y3JlZGVuY2lhbDEyMw==",
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "ac_u_op_1",
+      "userId": "u_op_1",
+      "credentialDigest": "sim:b3BlcmFkb3IxMjM=",
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z"
+    }
+  ],
   "media": [
     {
       "id": "tt0133093",

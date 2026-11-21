@@ -6,6 +6,7 @@ export default function DeactivateUserDialog({
   user,
   actor,
   resources,
+  credentialsStore,
   onCancel,
   onDeactivated,
 }) {
@@ -28,6 +29,7 @@ export default function DeactivateUserDialog({
         targetUserId: user.id,
         expectedUpdatedAt: user.updatedAt,
         resources,
+        credentialsStore,
         confirmed: true,
       })
       onDeactivated?.(updated)

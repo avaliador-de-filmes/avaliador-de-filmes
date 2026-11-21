@@ -2,7 +2,7 @@
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
 import { assertCanDeactivateUser } from '../../../entities/user/model/user-permissions'
 import { USER_STATUS } from '../../../entities/user/model/user-status'
-import { simulatedCredentialsStore } from '../../../shared/lib/simulated-credentials'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 import { authSessionGateway } from '../../../shared/lib/auth-session'
 
 export class DeactivateUserError extends Error {
@@ -20,7 +20,7 @@ export async function deactivateUser({
   targetUserId,
   expectedUpdatedAt,
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
   confirmed = false,
 } = {}) {
@@ -69,7 +69,15 @@ export async function deactivateUser({
     if (updated?.status !== USER_STATUS.disabled) {
       throw new Error('A API não confirmou a desativação.')
     }
-    credentialsStore.invalidateCredential(targetUserId)
+    try {
+      await credentialsStore.invalidateCredential(targetUserId)
+    } catch (credentialError) {
+      // A disabled account cannot authenticate even if credential cleanup is
+      // temporarily unavailable. Keep the account state transition durable.
+      if (!(credentialError instanceof JsonServerClientError)) {
+        throw credentialError
+      }
+    }
     if (sessionGateway.getStoredUserId?.() === targetUserId) {
       sessionGateway.setVisitorMode()
     }

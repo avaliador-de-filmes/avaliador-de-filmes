@@ -3,7 +3,7 @@ import { routePaths } from '../../../app/routes/paths'
 import LoginUserForm from '../../../features/login-user/ui/login-user-form'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
 import { authSessionGateway } from '../../../shared/lib/auth-session'
-import { simulatedCredentialsStore } from '../../../shared/lib/simulated-credentials'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 import { useAuthSession } from '../../../shared/lib/use-auth-session'
 
 function getRegistrationState(state) {
@@ -22,7 +22,7 @@ function getRegistrationState(state) {
 
 export default function LoginPage({
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
 }) {
   const navigate = useNavigate()

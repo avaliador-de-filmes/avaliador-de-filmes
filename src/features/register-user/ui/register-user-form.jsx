@@ -1,7 +1,7 @@
 ﻿import { useId, useMemo, useRef, useState } from 'react'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
 import { authSessionGateway } from '../../../shared/lib/auth-session'
-import { simulatedCredentialsStore } from '../../../shared/lib/simulated-credentials'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 import {
   getRegistrationFieldConstraints,
   registerUser,
@@ -44,7 +44,7 @@ function firstErrorField(fieldErrors = {}) {
 
 export default function RegisterUserForm({
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
   registerUserUseCase = registerUser,
   onRegistered,

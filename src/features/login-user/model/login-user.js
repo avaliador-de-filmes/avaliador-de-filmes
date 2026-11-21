@@ -2,12 +2,12 @@
 import { canAuthenticateUser } from '../../../entities/user/model/user-status'
 import { JsonServerClientError } from '../../../shared/api/json-server/client'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 import {
   AUTH_SESSION_MODE,
   authSessionGateway,
 } from '../../../shared/lib/auth-session'
 import {
-  simulatedCredentialsStore,
   SimulatedCredentialError,
 } from '../../../shared/lib/simulated-credentials'
 
@@ -113,7 +113,7 @@ function createInvalidCredentialError() {
 export async function loginUser({
   payload = {},
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
 } = {}) {
   const validation = validateLoginPayload(payload)
@@ -139,7 +139,7 @@ export async function loginUser({
     let hasValidCredential = false
 
     try {
-      hasValidCredential = credentialsStore.verifyCredential({
+      hasValidCredential = await credentialsStore.verifyCredential({
         userId: user.id,
         credential: validation.payload.credential,
         userStatus: user.status,

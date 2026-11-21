@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { routePaths } from '../../../app/routes/paths'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
 import { authSessionGateway } from '../../../shared/lib/auth-session'
-import { simulatedCredentialsStore } from '../../../shared/lib/simulated-credentials'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 import {
   loginUser,
   LoginUserError,
@@ -25,7 +25,7 @@ function buildInputIds(prefix) {
 
 export default function LoginUserForm({
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
   loginUserUseCase = loginUser,
   onLoggedIn,

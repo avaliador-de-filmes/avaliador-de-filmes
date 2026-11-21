@@ -7,13 +7,13 @@ import {
 import { USER_STATUS } from '../../../entities/user/model/user-status'
 import { JsonServerClientError } from '../../../shared/api/json-server/client'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 import {
   AUTH_SESSION_MODE,
   authSessionGateway,
 } from '../../../shared/lib/auth-session'
 import {
   SIMULATED_CREDENTIAL_CONSTRAINTS,
-  simulatedCredentialsStore,
 } from '../../../shared/lib/simulated-credentials'
 
 export const REGISTER_USER_ERROR_CODE = Object.freeze({
@@ -253,7 +253,7 @@ function mapGatewayError(error) {
 export async function registerUser({
   payload = {},
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
 } = {}) {
   const validation = validateRegistrationPayload(payload)
@@ -278,7 +278,7 @@ export async function registerUser({
       bio: validation.payload.bio,
     })
 
-    credentialsStore.registerCredential({
+    await credentialsStore.registerCredential({
       userId: createdUser.id,
       credential: validation.payload.credential,
       confirmation: validation.payload.credentialConfirmation,

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../mocks/server'
+import { AUTH_SESSION_MODE } from '../../src/shared/lib/auth-session'
 
 const BASE_URL = 'http://localhost:3001'
 const MEDIA_ID = 'tt0133093'
@@ -38,9 +39,10 @@ function createDb() {
     users: [
       {
         id: USER_ID,
-        username: 'cinefilo',
-        displayName: 'Usuário Teste',
-        avatarUrl: null,
+          username: 'cinefilo',
+          displayName: 'Usuário Teste',
+          avatarUrl: null,
+          status: 'active',
         createdAt: '2026-11-18T12:00:00.000Z',
       },
     ],
@@ -243,6 +245,8 @@ describe('US2 — integração do fluxo de avaliação em mídia salva', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem('avaliador.auth-session.mode', AUTH_SESSION_MODE.authenticated)
+    localStorage.setItem('avaliador.auth-session.user-id', USER_ID)
     db = createDb()
     server.use(...createHandlers(db))
 

@@ -4,11 +4,11 @@ import { routePaths } from '../../../app/routes/paths'
 import RegisterUserForm from '../../../features/register-user/ui/register-user-form'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
 import { authSessionGateway } from '../../../shared/lib/auth-session'
-import { simulatedCredentialsStore } from '../../../shared/lib/simulated-credentials'
+import { jsonServerCredentialsStore } from '../../../shared/api/json-server/auth-credentials'
 
 export default function RegisterPage({
   resources = jsonServerResources,
-  credentialsStore = simulatedCredentialsStore,
+  credentialsStore = jsonServerCredentialsStore,
   sessionGateway = authSessionGateway,
   registerUserUseCase,
 }) {

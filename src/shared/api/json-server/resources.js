@@ -13,6 +13,7 @@ import {
   projectUserForAdmin,
   projectUserForSelf,
 } from '../../../entities/user/model/user-permissions'
+import { createJsonServerCredentialsStore } from './auth-credentials'
 
 function nowIso() {
   return new Date().toISOString()
@@ -800,6 +801,7 @@ function createMediaGateway(client) {
 export function createJsonServerResources(client = jsonServerClient) {
   return {
     users: createUsersGateway(client),
+    authCredentials: createJsonServerCredentialsStore(client),
     catalogItems: createCatalogItemsGateway(client),
     ratings: createRatingsGateway(client),
     reviews: createReviewsGateway(client),

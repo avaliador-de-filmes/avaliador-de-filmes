@@ -29,15 +29,15 @@ const SENSITIVE_RETRY_FIELDS = [
 
 const SESSION_ERROR_MESSAGES = Object.freeze({
   USER_NOT_FOUND:
-    'Usuário de sessão simulada não encontrado. Verifique VITE_TEST_USER_ID e o seed em mocks/db.json.',
+    'Usuário da sessão não encontrado. Verifique o seed em mocks/db.json.',
   NETWORK_ERROR:
-    'Não foi possível conectar à API local. Inicie o ambiente com "npm run dev:full" e tente novamente.',
+    'Não foi possível conectar à API local. Inicie o ambiente com "npm run dev" e tente novamente.',
   SERVER_ERROR:
     'A API local respondeu com erro. Verifique se o JSON Server está em execução e tente novamente.',
   UNAUTHORIZED:
-    'A API local recusou a requisição da sessão simulada. Verifique a configuração de acesso.',
+    'A API local recusou a requisição da sessão. Verifique a configuração de acesso.',
   DEFAULT:
-    'Não foi possível carregar o usuário da sessão simulada. Verifique se a API local está em execução e tente novamente.',
+    'Não foi possível carregar o usuário da sessão. Verifique se a API local está em execução e tente novamente.',
 })
 
 function getEnv() {
@@ -86,7 +86,11 @@ function normalizeMode(mode) {
     return AUTH_SESSION_MODE.visitor
   }
 
-  return AUTH_SESSION_MODE.authenticated
+  if (mode === AUTH_SESSION_MODE.authenticated) {
+    return AUTH_SESSION_MODE.authenticated
+  }
+
+  return AUTH_SESSION_MODE.visitor
 }
 
 function createVisitorSession() {

@@ -39,6 +39,7 @@ function createDb() {
         username: 'cinefilo',
         displayName: 'Cinefilo Teste',
         avatarUrl: null,
+        status: 'active',
         createdAt: ISO,
       },
       {
@@ -194,6 +195,11 @@ describe('MediaDetailsPage review integration', () => {
 
   beforeEach(() => {
     window.localStorage.clear()
+    window.localStorage.setItem(
+      'avaliador.auth-session.mode',
+      'authenticated',
+    )
+    window.localStorage.setItem('avaliador.auth-session.user-id', USER_ID)
     db = createDb()
     resources = createJsonServerResources(
       createJsonServerClient({ baseUrl: BASE_URL }),

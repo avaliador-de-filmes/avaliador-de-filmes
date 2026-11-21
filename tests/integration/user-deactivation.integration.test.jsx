@@ -19,8 +19,9 @@ describe('US5 — confirmação de desativação', () => {
       open: true,
       user: { id: 'u_1', displayName: 'Cinéfilo', status: 'active', updatedAt: 'v1' },
       actor: { isAuthenticated: true, userId: 'op_1', role: 'operator' },
-      resources,
-      onCancel,
+    resources,
+    credentialsStore: { invalidateCredential: vi.fn() },
+    onCancel,
       onDeactivated,
     }
     const view = render(<DeactivateUserDialog {...props} />)
