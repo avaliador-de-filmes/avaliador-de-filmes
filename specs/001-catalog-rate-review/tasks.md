@@ -66,8 +66,8 @@
 
 ### Tests for User Story 1
 
-- [ ] T027 [P] [US1] Create integration test for search → save → catalog listing flow in `tests/integration/us1-save-media.integration.test.jsx`
-- [ ] T028 [P] [US1] Create accessibility integration test for keyboard completion of save/status actions in `tests/integration/us1-keyboard.a11y.test.jsx`
+- [X] T027 [P] [US1] Create integration test for search → save → catalog listing flow in `tests/integration/us1-save-media.integration.test.jsx`
+- [X] T028 [P] [US1] Create accessibility integration test for keyboard completion of save/status actions in `tests/integration/us1-keyboard.a11y.test.jsx`
 
 ### Implementation for User Story 1
 
@@ -240,13 +240,25 @@ Run in parallel after US1 baseline:
 ## Phase 10: Convergence
 
 - [X] T061 CRITICAL Configurar gates obrigatórios de qualidade com thresholds mínimos de cobertura (80% linhas/70% branches) e registrar evidências de lint/test/a11y em `vitest.config.js`, `package.json` e `specs/001-catalog-rate-review/implementation-notes.md` per Constitution III; T055; T057 (contradicts)
-- [ ] T062 CRITICAL Garantir operabilidade por teclado e regressão de acessibilidade dos fluxos principais com `tests/integration/us1-keyboard.a11y.test.jsx` e `tests/integration/critical-flows.a11y.test.jsx` per Constitution IV; FR-012; T028; T053 (missing)
+- [X] T062 CRITICAL Garantir operabilidade por teclado e regressão de acessibilidade dos fluxos principais com `tests/integration/us1-keyboard.a11y.test.jsx` e `tests/integration/critical-flows.a11y.test.jsx` per Constitution IV; FR-012; T028; T053 (missing)
 - [X] T063 Implementar fluxo P1 de catálogo (buscar/salvar/atualizar status/remover com prevenção de duplicidade) em `src/features/save-media/model/save-media.js`, `src/features/update-status/model/update-status.js`, `src/features/update-status/model/remove-catalog-item.js`, `src/widgets/media-search/ui/media-search.jsx`, `src/widgets/catalog-list/ui/catalog-list.jsx` e `src/pages/catalog-page/ui/catalog-page.jsx`, incluindo rotas em `src/app/routes/router.jsx` per FR-001; FR-002; FR-003; FR-009; US1/AC1; US1/AC2; US1/AC3 (missing)
-- [ ] T064 Implementar casos de uso de avaliação com validação 1..5, regra de mídia salva e atualização da nota ativa em `src/features/rate-media/model/rate-media.js` e `src/features/rate-media/model/rating-eligibility.js` per FR-004; FR-005; US2/AC1; US2/AC2; edge-case: avaliar mídia não salva (missing)
-- [ ] T065 Integrar apresentação de média/quantidade de avaliações na interface em `src/entities/rating/ui/rating-summary.jsx` e `src/pages/media-details-page/ui/media-details-page.jsx` per FR-010; US2/AC1; US2/AC2 (partial)
-- [ ] T066 Implementar ciclo de vida de resenha (criar/editar/excluir) com regra de uma resenha ativa por usuário+mídia em `src/features/review-media/model/review-media.js` per FR-006; FR-008; FR-016; US3/AC1; US3/AC2 (missing)
-- [ ] T067 Aplicar validação de conteúdo de resenha (20-2000) com mensagens de erro no formulário em `src/features/review-media/ui/review-form.jsx` per FR-007; edge-case: resenha vazia/acima do limite (partial)
-- [ ] T068 Implementar visualização pública de avaliações/resenhas e bloqueio de mutações para visitante em `src/widgets/public-reviews/ui/public-reviews.jsx`, `src/pages/public-media-page/ui/public-media-page.jsx` e `src/features/review-media/model/review-permissions.js` per FR-013; FR-014; US3/AC3; US3/AC4 (missing)
-- [ ] T069 Implementar fallback/retry de falhas da OMDb com mensagens claras em `src/shared/ui/omdb-fallback.jsx` e integração nas telas de busca/detalhes per FR-011; edge-case: mídia indisponível no provedor externo; T054 (partial)
-- [ ] T070 Completar suíte de testes por história em `tests/integration/us1-save-media.integration.test.jsx`, `tests/integration/us2-rate-media.integration.test.jsx`, `tests/integration/us3-review.integration.test.jsx`, `tests/contract/us2-ratings.contract.test.js` e `tests/contract/us3-reviews.contract.test.js` per Constitution III; T027; T038; T039; T045; T046 (missing)
+- [X] T064 Implementar casos de uso de avaliação com validação 1..5, regra de mídia salva e atualização da nota ativa em `src/features/rate-media/model/rate-media.js` e `src/features/rate-media/model/rating-eligibility.js` per FR-004; FR-005; US2/AC1; US2/AC2; edge-case: avaliar mídia não salva (missing)
+- [X] T065 Integrar apresentação de média/quantidade de avaliações na interface em `src/entities/rating/ui/rating-summary.jsx` e `src/pages/media-details-page/ui/media-details-page.jsx` per FR-010; US2/AC1; US2/AC2 (partial)
+- [X] T066 Implementar ciclo de vida de resenha (criar/editar/excluir) com regra de uma resenha ativa por usuário+mídia em `src/features/review-media/model/review-media.js` per FR-006; FR-008; FR-016; US3/AC1; US3/AC2 (missing)
+- [X] T067 Aplicar validação de conteúdo de resenha (20-2000) com mensagens de erro no formulário em `src/features/review-media/ui/review-form.jsx` per FR-007; edge-case: resenha vazia/acima do limite (partial)
+- [X] T068 Implementar visualização pública de avaliações/resenhas e bloqueio de mutações para visitante em `src/widgets/public-reviews/ui/public-reviews.jsx`, `src/pages/public-media-page/ui/public-media-page.jsx` e `src/features/review-media/model/review-permissions.js` per FR-013; FR-014; US3/AC3; US3/AC4 (missing)
+- [X] T069 Implementar fallback/retry de falhas da OMDb com mensagens claras em `src/shared/ui/omdb-fallback.jsx` e integração nas telas de busca/detalhes per FR-011; edge-case: mídia indisponível no provedor externo; T054 (partial)
+- [X] T070 Completar suíte de testes por história em `tests/integration/us1-save-media.integration.test.jsx`, `tests/integration/us2-rate-media.integration.test.jsx`, `tests/integration/us3-review.integration.test.jsx`, `tests/contract/us2-ratings.contract.test.js` e `tests/contract/us3-reviews.contract.test.js` per Constitution III; T027; T038; T039; T045; T046 (missing)
 - [X] T071 Alinhar `specs/001-catalog-rate-review/quickstart.md` ao fluxo canônico com `scripts/dev-with-mocks.mjs` e `mocks/db.runtime.json` após fechamento funcional per T056; plan: storage decision (`mocks/db.json`) (partial)
+
+## Phase 11: Convergence
+
+- [X] T072 Restringir publicação/edição de resenha a mídias já salvas no catálogo, adicionando guarda de elegibilidade em `src/features/review-media/model/review-media.js` e na composição de `src/pages/media-details-page/ui/media-details-page.jsx`, com testes cobrindo bloqueio para mídia não salva em `tests/integration/media-details-page-review.integration.test.jsx` per FR-006; US3/AC1; T066 (contradicts)
+- [X] T073 Implementar o teste de integração ausente do fluxo US1 (buscar → salvar → listar catálogo) em `tests/integration/us1-save-media.integration.test.jsx` para cobrir o cenário independente da história P1 per FR-001; FR-002; FR-003; US1/AC1; US1/AC2; T027; T070; Constitution III (missing)
+- [X] T074 Implementar a regressão de acessibilidade/teclado específica do US1 em `tests/integration/us1-keyboard.a11y.test.jsx`, validando conclusão por teclado do fluxo principal de salvar (e atualização de status associada) per FR-012; T028; T062; Constitution IV (partial)
+
+## Phase 12: Convergence
+
+- [X] T075 Corrigir a regressão de acessibilidade/teclado do fluxo de avaliação, eliminando a ambiguidade de feedback `"Nota X registrada."` entre live region e UI em `src/features/rate-media/ui/rating-editor.jsx` e/ou `tests/integration/critical-flows.a11y.test.jsx` para manter `npm test` verde per FR-012; T053 (partial)
+- [X] T076 Estabilizar o gate oficial de cobertura em `npm run test:coverage`, removendo timeouts de 5000ms nos testes de integração de resenha (`tests/integration/us3-review.integration.test.jsx` e `tests/integration/media-details-page-review.integration.test.jsx`) via configuração/otimização adequada em `vitest.config.js` e/ou testes afetados per T055; T057; quickstart: quality gates (partial)
+- [X] T077 Reexecutar a validação completa (lint, test, coverage, a11y) e atualizar as evidências em `specs/001-catalog-rate-review/implementation-notes.md` para refletir os resultados atuais pós-correção dos gates per T057 (partial)

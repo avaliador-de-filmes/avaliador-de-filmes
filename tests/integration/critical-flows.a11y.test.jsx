@@ -46,6 +46,14 @@ function createRatingResources() {
 
 function createReviewResources() {
   return {
+    catalogItems: {
+      findByUserAndMedia: vi.fn(async () => ({
+        id: 'ci_1',
+        userId: USER_ID,
+        mediaId: MEDIA_ID,
+        status: 'completed',
+      })),
+    },
     reviews: {
       findByUserAndMedia: vi.fn(async () => null),
       create: vi.fn(async (payload) => ({
@@ -165,7 +173,9 @@ describe('critical flows accessibility — rate', () => {
       mediaId: MEDIA_ID,
       value: 4,
     })
-    expect(await screen.findByText('Nota 4 registrada.')).toBeVisible()
+    expect(
+      await screen.findByText('Nota 4 registrada.', { selector: 'p' }),
+    ).toBeVisible()
     expect(optionFour).toHaveAttribute('aria-pressed', 'true')
   })
 

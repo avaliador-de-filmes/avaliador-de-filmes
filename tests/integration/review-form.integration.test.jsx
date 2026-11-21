@@ -67,7 +67,17 @@ function createResources({ existingReview = null } = {}) {
     listByMedia: vi.fn(async () => (existingReview ? [existingReview] : [])),
   }
 
-  return { reviews }
+  return {
+    reviews,
+    catalogItems: {
+      findByUserAndMedia: vi.fn(async () => ({
+        id: 'ci_1',
+        userId: USER_ID,
+        mediaId: MEDIA_ID,
+        status: 'completed',
+      })),
+    },
+  }
 }
 
 function renderForm(props = {}) {

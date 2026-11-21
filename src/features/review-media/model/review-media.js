@@ -7,6 +7,7 @@ export const REVIEW_MEDIA_ERROR_CODES = Object.freeze({
   NOT_FOUND: 'NOT_FOUND',
   FORBIDDEN: 'FORBIDDEN',
   CONFLICT: 'CONFLICT',
+  CATALOG_ITEM_REQUIRED: 'CATALOG_ITEM_REQUIRED',
 })
 
 /**
@@ -150,6 +151,35 @@ function assertReviewOwnership(review, userId) {
   }
 }
 
+async function assertSavedCatalogItemForReviewMutation({
+  resources,
+  userId,
+  mediaId,
+}) {
+  if (typeof resources?.catalogItems?.findByUserAndMedia !== 'function') {
+    throw new ReviewMediaError({
+      code: REVIEW_MEDIA_ERROR_CODES.CATALOG_ITEM_REQUIRED,
+      message: 'Salve esta mídia no seu catálogo para publicar ou editar uma resenha.',
+      details: { field: 'mediaId' },
+    })
+  }
+
+  const catalogItem = await resources.catalogItems.findByUserAndMedia({
+    userId: normalizeRequiredString(userId, 'userId'),
+    mediaId: normalizeRequiredString(mediaId, 'mediaId'),
+  })
+
+  if (!catalogItem) {
+    throw new ReviewMediaError({
+      code: REVIEW_MEDIA_ERROR_CODES.CATALOG_ITEM_REQUIRED,
+      message: 'Salve esta mídia no seu catálogo para publicar ou editar uma resenha.',
+      details: { field: 'mediaId' },
+    })
+  }
+
+  return catalogItem
+}
+
 /**
  * Publica uma resenha aplicando a regra de uma resenha ativa por
  * (userId, mediaId) — data-model.md (Review.userId + Review.mediaId).
@@ -171,6 +201,12 @@ export async function publishReview({
   const normalizedMediaId = normalizeRequiredString(mediaId, 'mediaId')
   const normalizedContent = assertValidReviewContent(content)
   const timestamp = resolveTimestamp(publishedAt, 'publishedAt')
+
+  await assertSavedCatalogItemForReviewMutation({
+    resources,
+    userId: normalizedUserId,
+    mediaId: normalizedMediaId,
+  })
 
   const activeReview = await findActiveReview({
     resources,
@@ -297,6 +333,12 @@ export async function editReview({
   }
 
   assertReviewOwnership(review, normalizedUserId)
+
+  await assertSavedCatalogItemForReviewMutation({
+    resources,
+    userId: normalizedUserId,
+    mediaId: normalizeRequiredString(review.mediaId ?? mediaId, 'mediaId'),
+  })
 
   const updated = await resources.reviews.update(review.id, {
     content: normalizedContent,

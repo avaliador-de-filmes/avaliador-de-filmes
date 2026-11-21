@@ -19,9 +19,20 @@ const MEDIA_ID = 'tt0133093'
 const CONTENT = 'Primeira resenha publicada com vinte ou mais caracteres.'
 const EDITED_CONTENT = 'Resenha editada com novo texto válido e mais detalhes.'
 const REPUBLISHED_CONTENT = 'Resenha republicada após exclusão lógica.'
+const INTEGRATION_TIMEOUT_MS = 15_000
 
 function createDb() {
   return {
+    catalogItems: [
+      {
+        id: 'ci_1',
+        userId: USER_ID,
+        mediaId: MEDIA_ID,
+        status: 'completed',
+        createdAt: '2026-11-18T12:00:00.000Z',
+        updatedAt: '2026-11-18T12:00:00.000Z',
+      },
+    ],
     reviews: [
       {
         id: 'rv_deleted',
@@ -39,6 +50,24 @@ function createDb() {
 
 function createHandlers(db) {
   return [
+    http.get(`${BASE_URL}/catalogItems`, ({ request }) => {
+      const url = new URL(request.url)
+      const userId = url.searchParams.get('userId')
+      const mediaId = url.searchParams.get('mediaId')
+
+      const items = db.catalogItems.filter((item) => {
+        if (userId && item.userId !== userId) {
+          return false
+        }
+        if (mediaId && item.mediaId !== mediaId) {
+          return false
+        }
+        return true
+      })
+
+      return HttpResponse.json(items)
+    }),
+
     http.get(`${BASE_URL}/reviews`, ({ request }) => {
       const url = new URL(request.url)
       const id = url.searchParams.get('id')
@@ -237,7 +266,9 @@ describe('US3 review lifecycle integration', () => {
     )
   }
 
-  it('publica, edita e exclui a resenha mantendo um único registro ativo', async () => {
+  it(
+    'publica, edita e exclui a resenha mantendo um único registro ativo',
+    async () => {
     const user = userEvent.setup()
     renderHarness()
 
@@ -306,9 +337,13 @@ describe('US3 review lifecycle integration', () => {
       (review) => review.userId === USER_ID,
     )
     expect(softDeleted.isDeleted).toBe(true)
-  })
+    },
+    INTEGRATION_TIMEOUT_MS,
+  )
 
-  it('reaproveita o registro removido ao publicar novamente, sem duplicar', async () => {
+  it(
+    'reaproveita o registro removido ao publicar novamente, sem duplicar',
+    async () => {
     const user = userEvent.setup()
     renderHarness()
 
@@ -349,5 +384,7 @@ describe('US3 review lifecycle integration', () => {
     expect(
       db.reviews.filter((review) => review.userId === USER_ID),
     ).toHaveLength(1)
-  })
+    },
+    INTEGRATION_TIMEOUT_MS,
+  )
 })

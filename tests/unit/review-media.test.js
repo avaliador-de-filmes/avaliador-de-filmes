@@ -32,8 +32,16 @@ function createReview(overrides = {}) {
   }
 }
 
-function createFakeResources(initialReviews = []) {
+function createFakeResources(initialReviews = [], options = {}) {
   const reviews = initialReviews.map((review) => ({ ...review }))
+  const catalogItems = options.catalogItems ?? [
+    {
+      id: 'ci_1',
+      userId: USER_ID,
+      mediaId: MEDIA_ID,
+      status: 'want_to_watch',
+    },
+  ]
   let sequence = 0
 
   const gateway = {
@@ -103,7 +111,18 @@ function createFakeResources(initialReviews = []) {
   }
 
   return {
-    resources: { reviews: gateway },
+    resources: {
+      reviews: gateway,
+      catalogItems: {
+        findByUserAndMedia: vi.fn(async ({ userId, mediaId }) => {
+          return (
+            catalogItems.find(
+              (item) => item.userId === userId && item.mediaId === mediaId,
+            ) ?? null
+          )
+        }),
+      },
+    },
     reviews: () => reviews,
   }
 }
@@ -233,6 +252,20 @@ describe('publishReview', () => {
 
     expectReviewMediaError(error, REVIEW_MEDIA_ERROR_CODES.VALIDATION_ERROR)
     expect(error.details.field).toBe('content')
+    expect(resources.reviews.create).not.toHaveBeenCalled()
+  })
+
+  it('bloqueia publicação quando a mídia não está salva no catálogo', async () => {
+    const { resources } = createFakeResources([], { catalogItems: [] })
+
+    const error = await publishReview({
+      userId: USER_ID,
+      mediaId: MEDIA_ID,
+      content: VALID_CONTENT,
+      resources,
+    }).catch((caught) => caught)
+
+    expectReviewMediaError(error, REVIEW_MEDIA_ERROR_CODES.CATALOG_ITEM_REQUIRED)
     expect(resources.reviews.create).not.toHaveBeenCalled()
   })
 
@@ -371,6 +404,22 @@ describe('editReview', () => {
     }).catch((caught) => caught)
 
     expectReviewMediaError(error, REVIEW_MEDIA_ERROR_CODES.VALIDATION_ERROR)
+    expect(resources.reviews.update).not.toHaveBeenCalled()
+  })
+
+  it('bloqueia edição quando a mídia não está salva no catálogo', async () => {
+    const { resources } = createFakeResources([createReview()], {
+      catalogItems: [],
+    })
+
+    const error = await editReview({
+      userId: USER_ID,
+      mediaId: MEDIA_ID,
+      content: VALID_CONTENT,
+      resources,
+    }).catch((caught) => caught)
+
+    expectReviewMediaError(error, REVIEW_MEDIA_ERROR_CODES.CATALOG_ITEM_REQUIRED)
     expect(resources.reviews.update).not.toHaveBeenCalled()
   })
 })

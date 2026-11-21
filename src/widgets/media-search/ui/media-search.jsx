@@ -4,6 +4,7 @@ import { omdbClient as defaultOmdbClient } from '../../../shared/api/omdb/client
 import { getMediaTypeLabel } from '../../../entities/media/model/media-type-label'
 import MediaPoster from '../../../entities/media/ui/media-poster'
 import { announceToLiveRegion } from '../../../shared/lib/accessibility'
+import OmdbFallback from '../../../shared/ui/omdb-fallback'
 
 const PAGE_SIZE = 10
 
@@ -126,12 +127,11 @@ export default function MediaSearch({ omdbClient = defaultOmdbClient }) {
       {isLoading && <p role="status">Buscando mídias na OMDb...</p>}
 
       {status === SEARCH_STATUS.error && (
-        <div className="feedback feedback--error" role="alert">
-          <p>{errorMessage}</p>
-          <button type="button" className="button button--secondary" onClick={handleRetry}>
-            Tentar novamente
-          </button>
-        </div>
+        <OmdbFallback
+          error={errorMessage}
+          title="Não foi possível buscar mídias."
+          onRetry={handleRetry}
+        />
       )}
 
       {status === SEARCH_STATUS.success && (

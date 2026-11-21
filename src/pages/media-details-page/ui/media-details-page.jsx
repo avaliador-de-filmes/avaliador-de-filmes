@@ -23,6 +23,7 @@ import {
 } from '../../../features/review-media/model/review-permissions'
 import ReviewForm from '../../../features/review-media/ui/review-form'
 import PublicReviews from '../../../widgets/public-reviews/ui/public-reviews'
+import OmdbFallback from '../../../shared/ui/omdb-fallback'
 
 const DETAIL_STATUS = Object.freeze({
   loading: 'loading',
@@ -39,6 +40,12 @@ const OWN_REVIEW_STATUS = Object.freeze({
 const ELIGIBILITY_STATUS = Object.freeze({
   loading: 'loading',
   ready: 'ready',
+})
+
+const REVIEW_ELIGIBILITY_STATUS = Object.freeze({
+  loading: 'loading',
+  ready: 'ready',
+  error: 'error',
 })
 
 function RatingSection({ userId, mediaId, isAuthenticated, resources }) {
@@ -182,11 +189,29 @@ export default function MediaDetailsPage({
   const [reviewFeedback, setReviewFeedback] = useState('')
   const [reviewRefreshToken, setReviewRefreshToken] = useState(0)
   const [ownReviewReloadToken, setOwnReviewReloadToken] = useState(0)
+  const [reviewEligibilityReloadToken, setReviewEligibilityReloadToken] =
+    useState(0)
   const [editFocusToken, setEditFocusToken] = useState(0)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [isDeletingReview, setIsDeletingReview] = useState(false)
+  const [reviewEligibility, setReviewEligibility] = useState({
+    status: REVIEW_ELIGIBILITY_STATUS.loading,
+    eligible: false,
+    message: '',
+  })
 
-  const canLoadOwnReview = Boolean(isAuthenticated && userId && media?.id)
+  const isCheckingReviewEligibility = Boolean(
+    isAuthenticated &&
+      userId &&
+      media?.id &&
+      reviewEligibility.status === REVIEW_ELIGIBILITY_STATUS.loading,
+  )
+  const canMutateReview = Boolean(
+    isAuthenticated &&
+      reviewEligibility.status === REVIEW_ELIGIBILITY_STATUS.ready &&
+      reviewEligibility.eligible,
+  )
+  const canLoadOwnReview = Boolean(canMutateReview && userId && media?.id)
 
   useEffect(() => {
     let active = true
@@ -236,6 +261,68 @@ export default function MediaDetailsPage({
       active = false
     }
   }, [mediaId, omdbClient, resources, reloadToken])
+
+  useEffect(() => {
+    let active = true
+
+    if (!isAuthenticated || !userId || !media?.id) {
+      setReviewEligibility({
+        status: REVIEW_ELIGIBILITY_STATUS.ready,
+        eligible: false,
+        message: '',
+      })
+      return undefined
+    }
+
+    setReviewEligibility({
+      status: REVIEW_ELIGIBILITY_STATUS.loading,
+      eligible: false,
+      message: '',
+    })
+
+    resources.catalogItems
+      .findByUserAndMedia({
+        userId,
+        mediaId: media.id,
+      })
+      .then((catalogItem) => {
+        if (!active) {
+          return
+        }
+
+        if (catalogItem) {
+          setReviewEligibility({
+            status: REVIEW_ELIGIBILITY_STATUS.ready,
+            eligible: true,
+            message: '',
+          })
+          return
+        }
+
+        setReviewEligibility({
+          status: REVIEW_ELIGIBILITY_STATUS.ready,
+          eligible: false,
+          message: 'Salve esta mídia no seu catálogo para publicar ou editar uma resenha.',
+        })
+      })
+      .catch((error) => {
+        if (!active) {
+          return
+        }
+
+        setReviewEligibility({
+          status: REVIEW_ELIGIBILITY_STATUS.error,
+          eligible: false,
+          message:
+            error?.message ??
+            'Não foi possível verificar se esta mídia está no seu catálogo.',
+        })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [isAuthenticated, userId, media?.id, resources, reviewEligibilityReloadToken])
 
   useEffect(() => {
     let active = true
@@ -377,21 +464,16 @@ export default function MediaDetailsPage({
       )}
 
       {status === DETAIL_STATUS.error && (
-        <div className="feedback feedback--error" role="alert">
-          <p>{errorMessage}</p>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => {
-              setStatus(DETAIL_STATUS.loading)
-              setWarning('')
-              setErrorMessage('')
-              setReloadToken((token) => token + 1)
-            }}
-          >
-            Tentar novamente
-          </button>
-        </div>
+        <OmdbFallback
+          error={errorMessage}
+          title="Não foi possível carregar os detalhes da mídia."
+          onRetry={() => {
+            setStatus(DETAIL_STATUS.loading)
+            setWarning('')
+            setErrorMessage('')
+            setReloadToken((token) => token + 1)
+          }}
+        />
       )}
 
       {status === DETAIL_STATUS.success && media && (
@@ -489,7 +571,7 @@ export default function MediaDetailsPage({
                   </div>
                 )}
 
-                {effectiveOwnReviewStatus !== OWN_REVIEW_STATUS.error && (
+                {!isAuthenticated && (
                   <ReviewForm
                     userId={userId}
                     mediaId={media.id}
@@ -501,7 +583,53 @@ export default function MediaDetailsPage({
                   />
                 )}
 
-                {pendingDelete && (
+                {isAuthenticated && isCheckingReviewEligibility && (
+                  <p role="status">
+                    Verificando se esta mídia está no seu catálogo...
+                  </p>
+                )}
+
+                {isAuthenticated &&
+                  !isCheckingReviewEligibility &&
+                  reviewEligibility.status === REVIEW_ELIGIBILITY_STATUS.error && (
+                  <div className="feedback feedback--error" role="alert">
+                    <p>{reviewEligibility.message}</p>
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      onClick={() =>
+                        setReviewEligibilityReloadToken((token) => token + 1)
+                      }
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
+                )}
+
+                {isAuthenticated &&
+                  !isCheckingReviewEligibility &&
+                  reviewEligibility.status === REVIEW_ELIGIBILITY_STATUS.ready &&
+                  !reviewEligibility.eligible && (
+                  <p className="feedback" role="status">
+                    {reviewEligibility.message}
+                  </p>
+                )}
+
+                {isAuthenticated &&
+                  canMutateReview &&
+                  effectiveOwnReviewStatus !== OWN_REVIEW_STATUS.error && (
+                  <ReviewForm
+                    userId={userId}
+                    mediaId={media.id}
+                    review={effectiveActiveReview}
+                    isAuthenticated={isAuthenticated}
+                    resources={resources}
+                    focusToken={editFocusToken}
+                    onPublished={handleReviewPublished}
+                  />
+                )}
+
+                {isAuthenticated && canMutateReview && pendingDelete && (
                   <div
                     className="feedback feedback--warning"
                     role="alertdialog"
@@ -556,8 +684,8 @@ export default function MediaDetailsPage({
                   isAuthenticated={isAuthenticated}
                   resources={resources}
                   refreshToken={reviewRefreshToken}
-                  onEditReview={handleEditReview}
-                  onDeleteReview={handleDeleteReview}
+                  onEditReview={canMutateReview ? handleEditReview : undefined}
+                  onDeleteReview={canMutateReview ? handleDeleteReview : undefined}
                 />
               </section>
               <RatingSection

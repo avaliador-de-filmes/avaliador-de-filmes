@@ -291,4 +291,27 @@ describe('US2 — integração do fluxo de avaliação em mídia salva', () => {
       ),
     ).toMatchObject({ value: 2 })
   })
+
+  it('bloqueia avaliação quando a mídia não está salva no catálogo do usuário', async () => {
+    db.catalogItems = []
+
+    renderMediaDetailsPage({
+      omdbClient: createOmdbStub(),
+      resources,
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'The Matrix' }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText(/salve esta mídia no seu catálogo para avaliá-la/i),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('group', { name: /avalie|avaliar|sua nota|nota/i }),
+    ).toBeNull()
+    expect(
+      db.ratings.some((rating) => rating.userId === USER_ID && rating.mediaId === MEDIA_ID),
+    ).toBe(false)
+  })
 })

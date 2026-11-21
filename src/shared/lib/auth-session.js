@@ -8,6 +8,25 @@ export const AUTH_SESSION_MODE = Object.freeze({
 const DEFAULT_STORAGE_KEY = 'avaliador.auth-session.mode'
 const DEFAULT_USER_ID = 'u_1'
 
+export const AUTH_SESSION_ERROR_CODE = Object.freeze({
+  USER_NOT_FOUND: 'USER_NOT_FOUND',
+  SESSION_FETCH_FAILED: 'SESSION_FETCH_FAILED',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+})
+
+const SESSION_ERROR_MESSAGES = Object.freeze({
+  USER_NOT_FOUND:
+    'Usuário de sessão simulada não encontrado. Verifique VITE_TEST_USER_ID e o seed em mocks/db.json.',
+  NETWORK_ERROR:
+    'Não foi possível conectar à API local. Inicie o ambiente com "npm run dev:full" e tente novamente.',
+  SERVER_ERROR:
+    'A API local respondeu com erro. Verifique se o JSON Server está em execução e tente novamente.',
+  UNAUTHORIZED:
+    'A API local recusou a requisição da sessão simulada. Verifique a configuração de acesso.',
+  DEFAULT:
+    'Não foi possível carregar o usuário da sessão simulada. Verifique se a API local está em execução e tente novamente.',
+})
+
 function getEnv() {
   if (typeof import.meta === 'undefined') {
     return {}
@@ -76,11 +95,32 @@ function createAuthenticatedSession(user) {
 }
 
 export class AuthSessionError extends Error {
-  constructor({ code, message, cause }) {
+  constructor({ code, message, cause, reason, status }) {
     super(message)
     this.name = 'AuthSessionError'
     this.code = code
+    this.reason = reason ?? null
+    this.status = status ?? null
     this.cause = cause ?? null
+  }
+}
+
+function resolveFetchFailure(error) {
+  if (!(error instanceof JsonServerClientError)) {
+    return {
+      message: SESSION_ERROR_MESSAGES.DEFAULT,
+      reason: 'UNKNOWN',
+      status: null,
+    }
+  }
+
+  const message =
+    SESSION_ERROR_MESSAGES[error.code] ?? SESSION_ERROR_MESSAGES.DEFAULT
+
+  return {
+    message,
+    reason: error.code,
+    status: error.status ?? null,
   }
 }
 
@@ -123,24 +163,44 @@ export function createAuthSessionGateway(options = {}) {
       return await client.get(`/users/${normalizedUserId}`)
     } catch (error) {
       if (error instanceof JsonServerClientError && error.code === 'NOT_FOUND') {
-        const users = await client.get('/users', {
-          query: { id: normalizedUserId },
-        })
+        let users
+
+        try {
+          users = await client.get('/users', {
+            query: { id: normalizedUserId },
+          })
+        } catch (fallbackError) {
+          const failure = resolveFetchFailure(fallbackError)
+
+          throw new AuthSessionError({
+            code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
+            message: failure.message,
+            reason: failure.reason,
+            status: failure.status,
+            cause: fallbackError,
+          })
+        }
 
         if (Array.isArray(users) && users.length > 0) {
           return users[0]
         }
 
         throw new AuthSessionError({
-          code: 'USER_NOT_FOUND',
-          message: 'Usuário de sessão simulada não encontrado.',
+          code: AUTH_SESSION_ERROR_CODE.USER_NOT_FOUND,
+          message: SESSION_ERROR_MESSAGES.USER_NOT_FOUND,
+          reason: error.code,
+          status: error.status ?? null,
           cause: error,
         })
       }
 
+      const failure = resolveFetchFailure(error)
+
       throw new AuthSessionError({
-        code: 'SESSION_FETCH_FAILED',
-        message: 'Não foi possível carregar o usuário da sessão simulada.',
+        code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
+        message: failure.message,
+        reason: failure.reason,
+        status: failure.status,
         cause: error,
       })
     }
@@ -162,7 +222,7 @@ export function createAuthSessionGateway(options = {}) {
 
     if (!session.isAuthenticated) {
       throw new AuthSessionError({
-        code: 'UNAUTHORIZED',
+        code: AUTH_SESSION_ERROR_CODE.UNAUTHORIZED,
         message: 'Operação disponível apenas para usuários autenticados.',
       })
     }

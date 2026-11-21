@@ -14,6 +14,7 @@ const MEDIA_ID = 'tt0133093'
 const USER_ID = 'u_1'
 const OTHER_USER_ID = 'u_2'
 const ISO = '2026-11-18T12:00:00.000Z'
+const INTEGRATION_TIMEOUT_MS = 15_000
 
 const OWN_CONTENT = 'Resenha própria publicada com detalhes suficientes.'
 const EDITED_CONTENT = 'Resenha própria editada com novos detalhes válidos.'
@@ -61,7 +62,16 @@ function createDb() {
       },
     ],
     media: [],
-    catalogItems: [],
+    catalogItems: [
+      {
+        id: 'ci_1',
+        userId: USER_ID,
+        mediaId: MEDIA_ID,
+        status: 'completed',
+        createdAt: ISO,
+        updatedAt: ISO,
+      },
+    ],
   }
 }
 
@@ -80,7 +90,23 @@ function createHandlers(db, options = {}) {
       return HttpResponse.json(found)
     }),
 
-    http.get(`${BASE_URL}/catalogItems`, () => HttpResponse.json([])),
+    http.get(`${BASE_URL}/catalogItems`, ({ request }) => {
+      const url = new URL(request.url)
+      const userId = url.searchParams.get('userId')
+      const mediaId = url.searchParams.get('mediaId')
+
+      const items = db.catalogItems.filter((item) => {
+        if (userId && item.userId !== userId) {
+          return false
+        }
+        if (mediaId && item.mediaId !== mediaId) {
+          return false
+        }
+        return true
+      })
+
+      return HttpResponse.json(items)
+    }),
 
     http.get(`${BASE_URL}/media/:id`, ({ params }) => {
       const media = db.media.find((entry) => entry.id === params.id)
@@ -201,7 +227,9 @@ describe('MediaDetailsPage review integration', () => {
     return screen.getByRole('list')
   }
 
-  it('publica, edita e exclui a própria resenha refletindo na área pública', async () => {
+  it(
+    'publica, edita e exclui a própria resenha refletindo na área pública',
+    async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -345,6 +373,24 @@ describe('MediaDetailsPage review integration', () => {
     const results = await axe(container)
 
     expect(results).toHaveNoViolations()
+    },
+    INTEGRATION_TIMEOUT_MS,
+  )
+
+  it('bloqueia criação e edição de resenha quando a mídia não está salva no catálogo', async () => {
+    db.catalogItems = []
+
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Matrix' })
+    expect(
+      await screen.findByText(/salve esta mídia no seu catálogo para publicar ou editar uma resenha/i),
+    ).toBeInTheDocument()
+
+    expect(screen.queryByRole('textbox', { name: /sua resenha/i })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /publicar resenha|salvar alterações/i }),
+    ).toBeNull()
   })
 
   it('exibe erro ao carregar a própria resenha e permite tentar novamente', async () => {

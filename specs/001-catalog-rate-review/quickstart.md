@@ -50,7 +50,8 @@ Copie `.env.example` para `.env.local` (não versionado) e preencha:
 
 | Comando | Efeito |
 |---|---|
-| `npm run dev` | Somente Vite (exige a API já em execução) |
+| `npm run dev` | JSON Server + Vite (mesmo fluxo de `dev:full`) |
+| `npm run dev:ui` | Somente Vite (exige a API já em execução) |
 | `npm run mocks` | Somente JSON Server sobre `mocks/db.runtime.json` |
 | `npm run mocks:reset` | Restaura `mocks/db.runtime.json` a partir de `mocks/db.json`, sem subir processos |
 
