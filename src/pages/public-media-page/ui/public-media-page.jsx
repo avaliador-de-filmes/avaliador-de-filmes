@@ -341,7 +341,9 @@ export default function PublicMediaPage({
                     {visibleRatings.map((rating, index) => {
                       const author = usersById.get(rating.userId)
                       const authorName =
-                        author?.displayName || author?.username || rating.userId
+                        author?.status === 'disabled'
+                          ? 'Usuário desativado'
+                          : author?.displayName || author?.username || rating.userId
                       const date = formatDate(
                         rating.updatedAt ?? rating.createdAt,
                       )

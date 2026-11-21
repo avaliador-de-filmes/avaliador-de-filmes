@@ -1,4 +1,5 @@
 import { JsonServerClientError, jsonServerClient } from '../api/json-server/client'
+import { canAuthenticateUser } from '../../entities/user/model/user-status'
 
 export const AUTH_SESSION_MODE = Object.freeze({
   authenticated: 'authenticated',
@@ -6,13 +7,25 @@ export const AUTH_SESSION_MODE = Object.freeze({
 })
 
 const DEFAULT_STORAGE_KEY = 'avaliador.auth-session.mode'
+const DEFAULT_USER_ID_STORAGE_KEY = 'avaliador.auth-session.user-id'
+const DEFAULT_RETRY_FORM_STORAGE_KEY = 'avaliador.auth-session.retry-form'
 const DEFAULT_USER_ID = 'u_1'
 
 export const AUTH_SESSION_ERROR_CODE = Object.freeze({
   USER_NOT_FOUND: 'USER_NOT_FOUND',
+  ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
   SESSION_FETCH_FAILED: 'SESSION_FETCH_FAILED',
   UNAUTHORIZED: 'UNAUTHORIZED',
 })
+
+const SENSITIVE_RETRY_FIELDS = [
+  'credential',
+  'password',
+  'token',
+  'role',
+  'status',
+  'userid',
+]
 
 const SESSION_ERROR_MESSAGES = Object.freeze({
   USER_NOT_FOUND:
@@ -128,6 +141,10 @@ export function createAuthSessionGateway(options = {}) {
   const client = options.client ?? jsonServerClient
   const storage = resolveStorage(options.storage)
   const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY
+  const userIdStorageKey =
+    options.userIdStorageKey ?? DEFAULT_USER_ID_STORAGE_KEY
+  const retryFormStorageKey =
+    options.retryFormStorageKey ?? DEFAULT_RETRY_FORM_STORAGE_KEY
   const testUserId = options.testUserId ?? getDefaultUserId()
 
   function getMode() {
@@ -147,15 +164,121 @@ export function createAuthSessionGateway(options = {}) {
     return normalized
   }
 
+  function getStoredUserId() {
+    const stored = storage.getItem(userIdStorageKey)
+
+    if (typeof stored !== 'string' || !stored.trim()) {
+      return null
+    }
+
+    return stored.trim()
+  }
+
+  function setStoredUserId(userId) {
+    if (typeof userId !== 'string' || !userId.trim()) {
+      storage.removeItem(userIdStorageKey)
+      return null
+    }
+
+    const normalized = userId.trim()
+    storage.setItem(userIdStorageKey, normalized)
+    return normalized
+  }
+
   function setVisitorMode() {
+    setStoredUserId(null)
     return setMode(AUTH_SESSION_MODE.visitor)
   }
 
-  function setAuthenticatedMode() {
+  function setAuthenticatedMode(userId = testUserId) {
+    setStoredUserId(userId)
+    clearRetryFormFields()
     return setMode(AUTH_SESSION_MODE.authenticated)
   }
 
-  async function fetchUserById(userId = testUserId) {
+  function setAuthenticatedSession(userId) {
+    return setAuthenticatedMode(userId)
+  }
+
+  function sanitizeRetryFormFields(fields = {}) {
+    if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+      return {}
+    }
+
+    return Object.entries(fields).reduce((acc, [key, value]) => {
+      const normalizedKey = String(key).trim()
+      const lowerKey = normalizedKey.toLowerCase()
+      const isSensitive = SENSITIVE_RETRY_FIELDS.some((token) =>
+        lowerKey.includes(token),
+      )
+
+      if (isSensitive) {
+        return acc
+      }
+
+      if (typeof value === 'string') {
+        acc[normalizedKey] = value
+        return acc
+      }
+
+      if (typeof value === 'number' || typeof value === 'boolean') {
+        acc[normalizedKey] = value
+      }
+
+      return acc
+    }, {})
+  }
+
+  function readRetryFormFields() {
+    const raw = storage.getItem(retryFormStorageKey)
+
+    if (!raw) {
+      return {}
+    }
+
+    try {
+      const parsed = JSON.parse(raw)
+      return parsed && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      return {}
+    }
+  }
+
+  function persistRetryFormFields(fields = {}) {
+    const sanitized = sanitizeRetryFormFields(fields)
+
+    if (Object.keys(sanitized).length === 0) {
+      storage.removeItem(retryFormStorageKey)
+      return {}
+    }
+
+    storage.setItem(retryFormStorageKey, JSON.stringify(sanitized))
+    return sanitized
+  }
+
+  function clearRetryFormFields() {
+    storage.removeItem(retryFormStorageKey)
+  }
+
+  function consumeRetryFormFields() {
+    const fields = readRetryFormFields()
+    clearRetryFormFields()
+    return fields
+  }
+
+  function expireSession(options = {}) {
+    const retryFormFields = options?.retryFormFields
+
+    if (retryFormFields) {
+      persistRetryFormFields(retryFormFields)
+    } else {
+      clearRetryFormFields()
+    }
+
+    return setVisitorMode()
+  }
+
+  async function fetchUserById(userId = getStoredUserId() ?? testUserId) {
     const normalizedUserId =
       typeof userId === 'string' && userId.trim() ? userId.trim() : testUserId
 
@@ -163,35 +286,7 @@ export function createAuthSessionGateway(options = {}) {
       return await client.get(`/users/${normalizedUserId}`)
     } catch (error) {
       if (error instanceof JsonServerClientError && error.code === 'NOT_FOUND') {
-        let users
-
-        try {
-          users = await client.get('/users', {
-            query: { id: normalizedUserId },
-          })
-        } catch (fallbackError) {
-          const failure = resolveFetchFailure(fallbackError)
-
-          throw new AuthSessionError({
-            code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
-            message: failure.message,
-            reason: failure.reason,
-            status: failure.status,
-            cause: fallbackError,
-          })
-        }
-
-        if (Array.isArray(users) && users.length > 0) {
-          return users[0]
-        }
-
-        throw new AuthSessionError({
-          code: AUTH_SESSION_ERROR_CODE.USER_NOT_FOUND,
-          message: SESSION_ERROR_MESSAGES.USER_NOT_FOUND,
-          reason: error.code,
-          status: error.status ?? null,
-          cause: error,
-        })
+        return null
       }
 
       const failure = resolveFetchFailure(error)
@@ -213,7 +308,21 @@ export function createAuthSessionGateway(options = {}) {
       return createVisitorSession()
     }
 
-    const user = await fetchUserById()
+    const sessionUserId = getStoredUserId() ?? testUserId
+    const user = await fetchUserById(sessionUserId)
+
+    if (!user) {
+      setVisitorMode()
+      return createVisitorSession()
+    }
+
+    if (!canAuthenticateUser(user)) {
+      setVisitorMode()
+      return createVisitorSession()
+    }
+
+    setStoredUserId(user.id)
+    setMode(AUTH_SESSION_MODE.authenticated)
     return createAuthenticatedSession(user)
   }
 
@@ -232,13 +341,23 @@ export function createAuthSessionGateway(options = {}) {
 
   function clearSessionMode() {
     storage.removeItem(storageKey)
+    storage.removeItem(userIdStorageKey)
+    clearRetryFormFields()
   }
 
   return {
     getMode,
+    getStoredUserId,
     setMode,
     setVisitorMode,
     setAuthenticatedMode,
+    setAuthenticatedSession,
+    expireSession,
+    sanitizeRetryFormFields,
+    readRetryFormFields,
+    persistRetryFormFields,
+    consumeRetryFormFields,
+    clearRetryFormFields,
     clearSessionMode,
     getSession,
     requireAuthenticatedSession,

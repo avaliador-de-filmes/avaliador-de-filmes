@@ -43,8 +43,13 @@ describe('user schema', () => {
     id: 'u_1',
     username: 'giovana',
     displayName: 'Giovana',
+    email: 'giovana@example.com',
     avatarUrl: null,
+    bio: null,
+    status: 'active',
+    role: 'user',
     createdAt: ISO,
+    updatedAt: ISO,
   }
 
   it('accepts a valid user and normalizes strings', () => {
@@ -61,8 +66,13 @@ describe('user schema', () => {
       id: 'u_1',
       username: 'giovana',
       displayName: 'Giovana',
+      email: 'giovana@example.com',
       avatarUrl: null,
+      bio: null,
+      status: 'active',
+      role: 'user',
       createdAt: ISO,
+      updatedAt: ISO,
     })
   })
 
@@ -135,6 +145,13 @@ describe('user schema', () => {
 
     expect(result.valid).toBe(false)
     expect(errorFields(result)).toEqual(['createdAt'])
+  })
+
+  it('rejects an invalid updatedAt', () => {
+    const result = validateUserSchema({ ...validUser, updatedAt: 'ontem' })
+
+    expect(result.valid).toBe(false)
+    expect(errorFields(result)).toEqual(['updatedAt'])
   })
 
   it('assertUserSchema returns the value or throws TypeError', () => {

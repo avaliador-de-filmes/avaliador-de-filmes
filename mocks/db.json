@@ -4,8 +4,25 @@
       "id": "u_1",
       "username": "cinefilo",
       "displayName": "Usuário Teste",
+      "email": "cinefilo@example.com",
       "avatarUrl": null,
-      "createdAt": "2026-11-18T12:00:00.000Z"
+      "bio": "Apaixonado por cinema.",
+      "status": "active",
+      "role": "user",
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "u_op_1",
+      "username": "operador",
+      "displayName": "Operador da Plataforma",
+      "email": "operador@example.com",
+      "avatarUrl": null,
+      "bio": "Responsável pela gestão de usuários.",
+      "status": "active",
+      "role": "operator",
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z"
     }
   ],
   "media": [
@@ -40,6 +57,14 @@
       "status": "want_to_watch",
       "createdAt": "2026-11-18T12:00:00.000Z",
       "updatedAt": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "ci_2",
+      "userId": "u_op_1",
+      "mediaId": "tt0903747",
+      "status": "watched",
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z"
     }
   ],
   "ratings": [
@@ -50,6 +75,14 @@
       "value": 5,
       "createdAt": "2026-11-18T12:00:00.000Z",
       "updatedAt": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "ra_2",
+      "userId": "u_op_1",
+      "mediaId": "tt0903747",
+      "value": 4,
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z"
     }
   ],
   "reviews": [
@@ -58,6 +91,16 @@
       "userId": "u_1",
       "mediaId": "tt0133093",
       "content": "Um clássico da ficção científica que redefine a percepção da realidade.",
+      "isDeleted": false,
+      "createdAt": "2026-11-18T12:00:00.000Z",
+      "updatedAt": "2026-11-18T12:00:00.000Z",
+      "publishedAt": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "rv_2",
+      "userId": "u_op_1",
+      "mediaId": "tt0903747",
+      "content": "Série indispensável para quem busca drama e tensão bem construídos.",
       "isDeleted": false,
       "createdAt": "2026-11-18T12:00:00.000Z",
       "updatedAt": "2026-11-18T12:00:00.000Z",

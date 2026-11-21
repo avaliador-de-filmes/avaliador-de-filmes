@@ -1,231 +1,196 @@
-import { useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
-import PosterArt from '../../../entities/media/ui/poster-art'
-import { getMediaPath, routePaths } from '../../../app/routes/paths'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { routePaths } from '../../../app/routes/paths'
+import { isOperatorRole } from '../../../entities/user/model/user-role'
+import UserAvatar from '../../../entities/user/ui/user-avatar'
+import { JsonServerClientError } from '../../../shared/api/json-server/client'
+import { jsonServerResources } from '../../../shared/api/json-server/resources'
+import { authSessionGateway } from '../../../shared/lib/auth-session'
 import { useAuthSession } from '../../../shared/lib/use-auth-session'
-import {
-  PROFILE,
-  STATUS_META,
-  getDemoMedia,
-} from '../../../shared/data/demo-content'
-import { useOmdbMedia } from '../../../shared/lib/use-omdb-media'
-import MediaSourceNotice from '../../../shared/ui/media-source-notice'
-import Icon from '../../../shared/ui/icons'
+import ProfileEditor from '../../../widgets/profile-editor/ui/profile-editor'
 
-const FAVORITE_MEDIA_IDS = PROFILE.favorites
-
-function getInitials(name) {
-  return String(name ?? '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.slice(0, 1).toUpperCase())
-    .join('')
+function buildActor({ isAuthenticated, user, userId }) {
+  return {
+    isAuthenticated,
+    user,
+    userId,
+    role: user?.role ?? null,
+  }
 }
 
-export default function ProfilePage() {
-  const outletContext = useOutletContext()
-  const openQuickLog = outletContext?.openQuickLog
-  const { user } = useAuthSession()
-  const [feedback, setFeedback] = useState('')
-  const { mediaById, isLoading, hasFallback, reload } =
-    useOmdbMedia(FAVORITE_MEDIA_IDS)
+export default function ProfilePage({
+  resources = jsonServerResources,
+  sessionGateway = authSessionGateway,
+}) {
+  const {
+    isLoading: isSessionLoading,
+    isAuthenticated,
+    user,
+    userId,
+    error,
+  } = useAuthSession(sessionGateway)
+  const actor = useMemo(
+    () => buildActor({ isAuthenticated, user, userId }),
+    [isAuthenticated, user, userId],
+  )
 
-  const displayName = user?.displayName ?? PROFILE.user.displayName
-  const initials = getInitials(displayName) || PROFILE.user.initials
+  const [profile, setProfile] = useState(null)
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true)
+  const [profileError, setProfileError] = useState('')
+
+  useEffect(() => {
+    if (isSessionLoading || !isAuthenticated || !userId) {
+      return
+    }
+
+    let active = true
+    setIsLoadingProfile(true)
+    setProfileError('')
+
+    resources.users
+      .getByIdForActor({
+        actor,
+        id: userId,
+      })
+      .then((result) => {
+        if (active) {
+          setProfile(result)
+        }
+      })
+      .catch((requestError) => {
+        if (!active) {
+          return
+        }
+
+        if (
+          requestError instanceof JsonServerClientError &&
+          requestError.code === 'UNAUTHORIZED'
+        ) {
+          setProfileError('Não foi possível consultar os dados do perfil.')
+          return
+        }
+
+        setProfileError('Não foi possível carregar o perfil no momento.')
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingProfile(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [actor, isAuthenticated, isSessionLoading, resources, userId])
+
+  if (isSessionLoading) {
+    return (
+      <main className="page-shell">
+        <p role="status">Carregando sessão...</p>
+      </main>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="page-shell">
+        <p className="feedback feedback--warning" role="alert">
+          Você precisa entrar para acessar o perfil.
+        </p>
+        <p>
+          <Link className="text-link" to={routePaths.login}>
+            Ir para login
+          </Link>
+        </p>
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="page-shell">
+        <p className="feedback feedback--error" role="alert">
+          Não foi possível carregar a sessão do perfil.
+        </p>
+      </main>
+    )
+  }
 
   return (
-    <main className="page-shell profile-page">
-      <section className="profile-hero" aria-labelledby="profile-name">
-        <div className="profile-hero__cover" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="profile-hero__content">
-          <span className="avatar avatar--xl" aria-hidden="true">
-            {initials}
-          </span>
-          <div className="profile-hero__identity">
-            <p className="eyebrow">{PROFILE.user.handle}</p>
-            <h1 id="profile-name">{displayName}</h1>
-            <p>{PROFILE.user.bio}</p>
-          </div>
-          <div className="profile-hero__actions">
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setFeedback('Edição de perfil disponível em breve.')}
-            >
-              Editar perfil
-            </button>
-            <button type="button" className="button" onClick={openQuickLog}>
-              <Icon name="plus" size={17} />
-              Registrar
-            </button>
-          </div>
-        </div>
+    <main className="page-shell">
+      <header className="page-header">
+        <p className="eyebrow">Perfil</p>
+        <h1>Seu perfil</h1>
+        <p>Consulte os dados da sua conta autenticada.</p>
+      </header>
 
-        <dl className="profile-metrics">
-          {PROFILE.metrics.map((metric) => (
-            <div key={metric.label}>
-              <dt>{metric.label}</dt>
-              <dd>{metric.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {isLoadingProfile ? (
+        <p role="status">Carregando dados do perfil...</p>
+      ) : null}
 
-      {feedback && (
-        <p className="feedback feedback--success" role="status">
-          {feedback}
+      {profileError ? (
+        <p className="feedback feedback--error" role="alert">
+          {profileError}
         </p>
+      ) : null}
+
+      {profile && (
+        <section className="content-section" aria-labelledby="profile-summary-title">
+          <header className="section-heading">
+            <div>
+              <p className="eyebrow">Conta</p>
+              <h2 id="profile-summary-title">{profile.displayName}</h2>
+            </div>
+          </header>
+
+          <p>
+            <UserAvatar user={profile} size="lg" />
+          </p>
+
+          <dl>
+            <div>
+              <dt>Identificador</dt>
+              <dd>@{profile.username}</dd>
+            </div>
+            <div>
+              <dt>E-mail</dt>
+              <dd>{profile.email}</dd>
+            </div>
+            <div>
+              <dt>Bio</dt>
+              <dd>{profile.bio || 'Sem bio informada.'}</dd>
+            </div>
+          </dl>
+        </section>
       )}
 
-      <MediaSourceNotice
-        isLoading={isLoading}
-        hasFallback={hasFallback}
-        onRetry={reload}
-      />
+      {profile && (
+        <ProfileEditor
+          profile={profile}
+          actor={actor}
+          resources={resources}
+          onSaved={setProfile}
+        />
+      )}
 
-      <div className="profile-layout">
-        <div className="profile-main">
-          <section className="content-section" aria-labelledby="favorites-title">
-            <header className="section-heading">
-              <div>
-                <p className="eyebrow">Vitrine</p>
-                <h2 id="favorites-title">Favoritos da vida</h2>
-              </div>
-              <Link className="text-link" to={routePaths.catalog}>
-                Ver catálogo <Icon name="chevronRight" size={15} />
-              </Link>
-            </header>
-
-            <ul className="favorites-grid">
-              {PROFILE.favorites.map((mediaId) => {
-                const media =
-                  mediaById[mediaId] ?? getDemoMedia(mediaId)
-
-                if (!media) {
-                  return null
-                }
-
-                return (
-                  <li key={mediaId}>
-                    <Link to={getMediaPath(media.id)} className="favorite-card">
-                      <PosterArt
-                        src={media.posterUrl}
-                        title={media.title}
-                        year={media.year}
-                        accent={media.accent}
-                      />
-                      <span>
-                        <strong>{media.title}</strong>
-                        <span>{media.year}</span>
-                      </span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-
-          <section className="content-section" aria-labelledby="genres-title">
-            <header className="section-heading">
-              <div>
-                <p className="eyebrow">Seu gosto</p>
-                <h2 id="genres-title">Gêneros mais consumidos</h2>
-              </div>
-            </header>
-
-            <ul className="genre-bars">
-              {PROFILE.genres.map((genre) => (
-                <li key={genre.label}>
-                  <div className="genre-bars__label">
-                    <span>{genre.label}</span>
-                    <strong>{genre.value}%</strong>
-                  </div>
-                  <div
-                    className="genre-bars__track"
-                    role="progressbar"
-                    aria-label={`${genre.label}: ${genre.value}%`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={genre.value}
-                  >
-                    <span style={{ '--bar-width': `${genre.value}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        <aside className="profile-sidebar">
-          <section className="side-card" aria-labelledby="status-title">
-            <header className="side-card__header">
-              <div>
-                <p className="eyebrow">Dashboard</p>
-                <h2 id="status-title">Sua atividade</h2>
-              </div>
-            </header>
-
-            <div className="status-segments" aria-hidden="true">
-              {PROFILE.statusDistribution.map((entry) => (
-                <span
-                  key={entry.status}
-                  className={`status-segments__part status-segments__part--${STATUS_META[entry.status].tone}`}
-                  style={{ '--segment-width': `${entry.value}%` }}
-                />
-              ))}
-            </div>
-
-            <ul className="status-legend">
-              {PROFILE.statusDistribution.map((entry) => (
-                <li key={entry.status}>
-                  <span
-                    className={`status-dot status-dot--${STATUS_META[entry.status].tone}`}
-                    aria-hidden="true"
-                  />
-                  {STATUS_META[entry.status].label}
-                  <strong>{entry.value}%</strong>
-                </li>
-              ))}
-            </ul>
-
-            <div className="activity-summary">
-              <p>
-                <Icon name="clock" size={17} />
-                <span>
-                  <strong>1.284 h</strong>
-                  tempo total assistido
-                </span>
-              </p>
-              <p>
-                <Icon name="check" size={17} />
-                <span>
-                  <strong>62%</strong>
-                  das obras concluídas
-                </span>
-              </p>
-            </div>
-          </section>
-
-          <section className="side-card side-card--accent" aria-labelledby="profile-cta-title">
-            <p className="eyebrow">Continue a conversa</p>
-            <h2 id="profile-cta-title">O que você assistiu hoje?</h2>
-            <p>
-              Um registro rápido mantém seu perfil e suas recomendações sempre
-              atualizados.
-            </p>
-            <button type="button" className="button" onClick={openQuickLog}>
-              <Icon name="plus" size={17} />
-              Fazer um log
-            </button>
-          </section>
-        </aside>
-      </div>
+      {isOperatorRole(user?.role) ? (
+        <section className="content-section">
+          <p>
+            Como operador, você pode acessar a consulta administrativa em{' '}
+            <Link className="text-link" to={routePaths.adminUsers}>
+              /admin/users
+            </Link>
+            .
+          </p>
+        </section>
+      ) : (
+        <section className="content-section">
+          <p className="feedback">
+            A listagem administrativa de usuários fica disponível apenas para
+            operadores autorizados.
+          </p>
+        </section>
+      )}
     </main>
   )
 }

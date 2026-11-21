@@ -141,8 +141,10 @@ export default function PublicReviews({
         <ul className="public-reviews__list">
           {reviews.map((review) => {
             const author = usersById.get(review.userId)
-            const authorName =
-              author?.displayName || author?.username || review.userId
+            const isDisabled = author?.status === 'disabled'
+            const authorName = isDisabled
+              ? 'Usuário desativado'
+              : author?.displayName || author?.username || review.userId
             const publishedAt = formatReviewDate(review.publishedAt)
             const updatedAt = formatReviewDate(review.updatedAt)
             const isOwner = getReviewPermissions({
@@ -165,7 +167,7 @@ export default function PublicReviews({
 
                 <p className="public-reviews__content">{review.content}</p>
 
-                {isOwner && (onEditReview || onDeleteReview) && (
+                {isOwner && !isDisabled && (onEditReview || onDeleteReview) && (
                   <div className="public-reviews__actions">
                     {onEditReview && (
                       <button

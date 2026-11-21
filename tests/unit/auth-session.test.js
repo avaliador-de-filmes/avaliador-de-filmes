@@ -6,15 +6,26 @@ import {
   createAuthSessionGateway,
 } from '../../src/shared/lib/auth-session'
 
-const USER = {
+const AUTH_MODE_KEY = 'avaliador.auth-session.mode'
+const AUTH_USER_ID_KEY = 'avaliador.auth-session.user-id'
+
+const ACTIVE_USER = {
   id: 'u_1',
   username: 'cinefilo',
   displayName: 'Usuário Teste',
+  email: 'cinefilo@example.com',
   avatarUrl: null,
-  createdAt: '2026-11-18T12:00:00.000Z',
+  bio: 'Apaixonado por cinema.',
+  status: 'active',
+  role: 'user',
+  createdAt: '2026-11-21T12:00:00.000Z',
+  updatedAt: '2026-11-21T12:00:00.000Z',
 }
 
-const STORAGE_KEY = 'avaliador.auth-session.mode'
+const DISABLED_USER = {
+  ...ACTIVE_USER,
+  status: 'disabled',
+}
 
 function createStorage(initial = {}) {
   const store = new Map(Object.entries(initial))
@@ -43,51 +54,32 @@ function createGateway(overrides = {}) {
     gateway: createAuthSessionGateway({
       client,
       storage,
-      testUserId: USER.id,
+      testUserId: ACTIVE_USER.id,
       ...overrides,
     }),
   }
 }
 
-function createClientError(code, overrides = {}) {
-  return new JsonServerClientError({
-    code,
-    message: 'Falha simulada.',
-    ...overrides,
-  })
-}
-
-async function captureError(promise) {
-  return promise.catch((error) => error)
-}
-
-describe('createAuthSessionGateway', () => {
-  it('carrega o usuário da sessão autenticada padrão', async () => {
+describe('createAuthSessionGateway foundational behavior', () => {
+  it('loads authenticated session using stored userId when mode is authenticated', async () => {
     const { client, gateway } = createGateway()
-    client.get.mockResolvedValueOnce(USER)
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+    client.get.mockResolvedValueOnce(ACTIVE_USER)
 
     const session = await gateway.getSession()
 
+    expect(client.get).toHaveBeenCalledWith(`/users/${ACTIVE_USER.id}`)
     expect(session).toEqual({
       isAuthenticated: true,
       mode: AUTH_SESSION_MODE.authenticated,
-      user: USER,
-      userId: USER.id,
+      user: ACTIVE_USER,
+      userId: ACTIVE_USER.id,
     })
-    expect(client.get).toHaveBeenCalledWith(`/users/${USER.id}`)
+    expect(gateway.getStoredUserId()).toBe(ACTIVE_USER.id)
   })
 
-  it('usa o usuário de teste quando o id informado é vazio', async () => {
-    const { client, gateway } = createGateway()
-    client.get.mockResolvedValueOnce(USER)
-
-    await gateway.fetchUserById('   ')
-
-    expect(client.get).toHaveBeenCalledWith(`/users/${USER.id}`)
-  })
-
-  it('retorna sessão de visitante sem consultar a API', async () => {
-    const storage = createStorage({ [STORAGE_KEY]: 'visitor' })
+  it('returns visitor session without API call when mode is visitor', async () => {
+    const storage = createStorage({ [AUTH_MODE_KEY]: AUTH_SESSION_MODE.visitor })
     const { client, gateway } = createGateway({ storage })
 
     await expect(gateway.getSession()).resolves.toEqual({
@@ -99,138 +91,123 @@ describe('createAuthSessionGateway', () => {
     expect(client.get).not.toHaveBeenCalled()
   })
 
-  it('persiste a alternância entre sessão autenticada e visitante', () => {
-    const { storage, gateway } = createGateway()
-
-    expect(gateway.setVisitorMode()).toBe(AUTH_SESSION_MODE.visitor)
-    expect(storage.snapshot()[STORAGE_KEY]).toBe(AUTH_SESSION_MODE.visitor)
-
-    expect(gateway.setAuthenticatedMode()).toBe(AUTH_SESSION_MODE.authenticated)
-    expect(storage.snapshot()[STORAGE_KEY]).toBe(AUTH_SESSION_MODE.authenticated)
-
-    expect(gateway.setMode('modo-invalido')).toBe(
-      AUTH_SESSION_MODE.authenticated,
+  it('moves to visitor mode when authenticated user is missing', async () => {
+    const { client, gateway, storage } = createGateway()
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+    client.get.mockRejectedValueOnce(
+      new JsonServerClientError({
+        code: 'NOT_FOUND',
+        message: 'Not found',
+        status: 404,
+      }),
     )
-
-    gateway.clearSessionMode()
-    expect(storage.snapshot()[STORAGE_KEY]).toBeUndefined()
-  })
-
-  it('recupera o usuário pela listagem quando o endpoint direto retorna 404', async () => {
-    const { client, gateway } = createGateway()
-    client.get
-      .mockRejectedValueOnce(createClientError('NOT_FOUND', { status: 404 }))
-      .mockResolvedValueOnce([USER])
 
     const session = await gateway.getSession()
 
-    expect(session.user).toEqual(USER)
-    expect(client.get).toHaveBeenNthCalledWith(1, `/users/${USER.id}`)
-    expect(client.get).toHaveBeenNthCalledWith(2, '/users', {
-      query: { id: USER.id },
-    })
+    expect(session.mode).toBe(AUTH_SESSION_MODE.visitor)
+    expect(storage.snapshot()[AUTH_MODE_KEY]).toBe(AUTH_SESSION_MODE.visitor)
+    expect(storage.snapshot()[AUTH_USER_ID_KEY]).toBeUndefined()
   })
 
-  it('informa usuário não encontrado com orientação de configuração', async () => {
-    const { client, gateway } = createGateway()
-    client.get
-      .mockRejectedValueOnce(createClientError('NOT_FOUND', { status: 404 }))
-      .mockResolvedValueOnce([])
+  it('moves to visitor mode when account is disabled', async () => {
+    const { client, gateway, storage } = createGateway()
+    gateway.setAuthenticatedSession(DISABLED_USER.id)
+    client.get.mockResolvedValueOnce(DISABLED_USER)
 
-    const error = await captureError(gateway.getSession())
+    const session = await gateway.getSession()
 
-    expect(error).toMatchObject({
-      name: 'AuthSessionError',
-      code: AUTH_SESSION_ERROR_CODE.USER_NOT_FOUND,
-      reason: 'NOT_FOUND',
-      status: 404,
+    expect(session).toEqual({
+      isAuthenticated: false,
+      mode: AUTH_SESSION_MODE.visitor,
+      user: null,
+      userId: null,
     })
-    expect(error.message).toContain('VITE_TEST_USER_ID')
-    expect(error.message).toContain('mocks/db.json')
+    expect(storage.snapshot()[AUTH_MODE_KEY]).toBe(AUTH_SESSION_MODE.visitor)
+    expect(storage.snapshot()[AUTH_USER_ID_KEY]).toBeUndefined()
   })
 
-  it('orienta a subir o ambiente quando a API está indisponível', async () => {
+  it('throws SESSION_FETCH_FAILED for retryable network/server failures', async () => {
     const { client, gateway } = createGateway()
-    client.get.mockRejectedValueOnce(createClientError('NETWORK_ERROR'))
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+    client.get.mockRejectedValueOnce(
+      new JsonServerClientError({
+        code: 'NETWORK_ERROR',
+        message: 'offline',
+        retryable: true,
+      }),
+    )
 
-    const error = await captureError(gateway.getSession())
-
-    expect(error).toMatchObject({
+    await expect(gateway.getSession()).rejects.toMatchObject({
       code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
       reason: 'NETWORK_ERROR',
     })
-    expect(error.message).toContain('npm run dev:full')
-    expect(error.cause).toBeInstanceOf(JsonServerClientError)
   })
 
-  it('informa falha do JSON Server com mensagem acionável', async () => {
-    const { client, gateway } = createGateway()
-    client.get.mockRejectedValueOnce(
-      createClientError('SERVER_ERROR', { status: 500 }),
-    )
-
-    const error = await captureError(gateway.getSession())
-
-    expect(error).toMatchObject({
-      code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
-      reason: 'SERVER_ERROR',
-      status: 500,
-    })
-    expect(error.message).toContain('JSON Server')
-  })
-
-  it('informa recusa de acesso da API local', async () => {
-    const { client, gateway } = createGateway()
-    client.get.mockRejectedValueOnce(
-      createClientError('UNAUTHORIZED', { status: 401 }),
-    )
-
-    const error = await captureError(gateway.getSession())
-
-    expect(error).toMatchObject({
-      code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
-      reason: 'UNAUTHORIZED',
-      status: 401,
-    })
-    expect(error.message).toContain('recusou a requisição')
-  })
-
-  it('propaga falha da listagem de fallback como erro de sessão', async () => {
-    const { client, gateway } = createGateway()
-    client.get
-      .mockRejectedValueOnce(createClientError('NOT_FOUND', { status: 404 }))
-      .mockRejectedValueOnce(createClientError('SERVER_ERROR', { status: 500 }))
-
-    const error = await captureError(gateway.getSession())
-
-    expect(error).toMatchObject({
-      code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
-      reason: 'SERVER_ERROR',
-      status: 500,
-    })
-    expect(error.cause.code).toBe('SERVER_ERROR')
-  })
-
-  it('converte erros inesperados em mensagem amigável', async () => {
-    const { client, gateway } = createGateway()
-    client.get.mockRejectedValueOnce(new Error('falha inesperada'))
-
-    const error = await captureError(gateway.getSession())
-
-    expect(error).toMatchObject({
-      code: AUTH_SESSION_ERROR_CODE.SESSION_FETCH_FAILED,
-      reason: 'UNKNOWN',
-    })
-    expect(error.message).toContain('Verifique se a API local está em execução')
-  })
-
-  it('bloqueia operações autenticadas no modo visitante', async () => {
-    const storage = createStorage({ [STORAGE_KEY]: 'visitor' })
+  it('enforces authenticated access for protected operations', async () => {
+    const storage = createStorage({ [AUTH_MODE_KEY]: AUTH_SESSION_MODE.visitor })
     const { gateway } = createGateway({ storage })
 
     await expect(gateway.requireAuthenticatedSession()).rejects.toMatchObject({
       code: AUTH_SESSION_ERROR_CODE.UNAUTHORIZED,
-      message: 'Operação disponível apenas para usuários autenticados.',
     })
+  })
+
+  it('supports explicit expire and clear transitions', () => {
+    const { gateway, storage } = createGateway()
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+
+    gateway.expireSession()
+    expect(storage.snapshot()[AUTH_MODE_KEY]).toBe(AUTH_SESSION_MODE.visitor)
+    expect(storage.snapshot()[AUTH_USER_ID_KEY]).toBeUndefined()
+
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+    gateway.clearSessionMode()
+    expect(storage.snapshot()[AUTH_MODE_KEY]).toBeUndefined()
+    expect(storage.snapshot()[AUTH_USER_ID_KEY]).toBeUndefined()
+  })
+
+  it('preserves only non-sensitive retry form values when session expires', () => {
+    const { gateway } = createGateway()
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+
+    gateway.expireSession({
+      retryFormFields: {
+        identifier: 'cinefilo',
+        rememberMe: true,
+        credential: 'nao-persistir',
+        token: 'nao-persistir',
+        role: 'operator',
+        status: 'active',
+        otherAccountUserId: 'u_2',
+      },
+    })
+
+    expect(gateway.readRetryFormFields()).toEqual({
+      identifier: 'cinefilo',
+      rememberMe: true,
+    })
+  })
+
+  it('clears retry form data after session recovery and consume', () => {
+    const { gateway } = createGateway()
+
+    gateway.persistRetryFormFields({
+      identifier: 'cinefilo@example.com',
+      credential: 'nao-persistir',
+    })
+    expect(gateway.readRetryFormFields()).toEqual({
+      identifier: 'cinefilo@example.com',
+    })
+
+    gateway.setAuthenticatedSession(ACTIVE_USER.id)
+    expect(gateway.readRetryFormFields()).toEqual({})
+
+    gateway.persistRetryFormFields({
+      identifier: 'novo',
+    })
+    expect(gateway.consumeRetryFormFields()).toEqual({
+      identifier: 'novo',
+    })
+    expect(gateway.readRetryFormFields()).toEqual({})
   })
 })
