@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+
+  --bg-primary: #0f1014;
+  --bg-surface: #181a20;
+  --bg-elevated: #22252e;
+  --bg-overlay: rgba(15, 16, 20, 0.82);
+
+  --border-subtle: #2d313d;
+  --border-strong: #3a3f4d;
+
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-tertiary: #6b7280;
+
+  --accent-primary: #bb2649;
+  --accent-hover: #d63358;
+  --accent-muted: rgba(187, 38, 73, 0.16);
+  --accent-glow: rgba(187, 38, 73, 0.35);
+
+  --status-watching: #3b82f6;
+  --status-completed: #10b981;
+  --status-on-hold: #f59e0b;
+  --status-dropped: #ef4444;
+  --status-planned: #6b7280;
+
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 18px 45px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 24px 80px rgba(0, 0, 0, 0.45);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --container: 1400px;
+  --topbar-height: 64px;
+  --transition: 180ms ease;
+}

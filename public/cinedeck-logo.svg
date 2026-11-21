@@ -1,0 +1,7 @@
+<svg width="784" height="192" viewBox="0 0 784 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="44" y="40" width="72" height="102" rx="10" transform="rotate(-8 44 40)" stroke="#2D313D" stroke-width="9"/>
+  <rect x="84" y="52" width="72" height="102" rx="10" transform="rotate(6 84 52)" fill="#BB2649"/>
+  <text x="226" y="119" fill="#F3F4F6" font-family="Outfit, Plus Jakarta Sans, Inter, sans-serif" font-size="84" font-weight="700" letter-spacing="-0.03em">
+    CineDeck
+  </text>
+</svg>

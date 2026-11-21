@@ -1,45 +1,36 @@
 import { Suspense } from 'react'
 import { createBrowserRouter, Link, useRouteError } from 'react-router-dom'
+import AppShell from '../shell/app-shell'
 import CatalogPage from '../../pages/catalog-page/ui/catalog-page'
+import ExplorePage from '../../pages/explore-page/ui/explore-page'
+import HomePage from '../../pages/home-page/ui/home-page'
+import ListsPage from '../../pages/lists-page/ui/lists-page'
 import MediaDetailsPage from '../../pages/media-details-page/ui/media-details-page'
+import ProfilePage from '../../pages/profile-page/ui/profile-page'
 import PublicMediaPage from '../../pages/public-media-page/ui/public-media-page'
-
-export const routePaths = {
-  home: '/',
-  catalog: '/catalog',
-  mediaDetails: '/media/:mediaId',
-  publicMedia: '/public/media/:mediaId',
-}
+import { routePaths } from './paths'
 
 function RouteLoadingFallback() {
-  return <p role="status">Carregando página...</p>
-}
-
-function HomePage() {
   return (
-    <main className="home-page">
-      <h1>Avaliador de Filmes</h1>
-      <p>
-        Base da aplicação pronta. Busque filmes e séries, salve no catálogo
-        pessoal e acompanhe o status de acompanhamento.
-      </p>
-      <p>
-        <Link className="button" to={routePaths.catalog}>
-          Ir para o catálogo
-        </Link>
-      </p>
+    <main className="page-shell">
+      <p role="status">Carregando página...</p>
     </main>
   )
 }
 
 function NotFoundPage() {
   return (
-    <main>
-      <h1>Página não encontrada</h1>
-      <p>A rota informada não existe.</p>
-      <p>
-        <Link to={routePaths.home}>Voltar para o início</Link>
-      </p>
+    <main className="page-shell">
+      <div className="empty-state">
+        <p className="eyebrow">404</p>
+        <h1>Página não encontrada</h1>
+        <p>A rota informada não existe.</p>
+        <p>
+          <Link className="button" to={routePaths.home}>
+            Voltar para o início
+          </Link>
+        </p>
+      </div>
     </main>
   )
 }
@@ -52,9 +43,14 @@ function RouteErrorBoundary() {
       : 'Ocorreu um erro inesperado ao carregar esta página.'
 
   return (
-    <main role="alert">
-      <h1>Não foi possível carregar esta página.</h1>
-      <p>{message}</p>
+    <main className="page-shell" role="alert">
+      <div className="empty-state">
+        <h1>Não foi possível carregar esta página.</h1>
+        <p>{message}</p>
+        <Link className="button" to={routePaths.home}>
+          Ir para o feed
+        </Link>
+      </div>
     </main>
   )
 }
@@ -65,8 +61,20 @@ function withPageBoundary(element) {
 
 const routeRegistry = [
   {
-    path: routePaths.home,
+    index: true,
     element: <HomePage />,
+  },
+  {
+    path: routePaths.explore,
+    element: <ExplorePage />,
+  },
+  {
+    path: routePaths.lists,
+    element: <ListsPage />,
+  },
+  {
+    path: routePaths.profile,
+    element: <ProfilePage />,
   },
   {
     path: routePaths.catalog,
@@ -86,10 +94,13 @@ const routeRegistry = [
   },
 ]
 
-export const appRouter = createBrowserRouter(
-  routeRegistry.map((route) => ({
-    ...route,
-    element: withPageBoundary(route.element),
+export const appRouter = createBrowserRouter([
+  {
+    element: <AppShell />,
     errorElement: <RouteErrorBoundary />,
-  })),
-)
+    children: routeRegistry.map((route) => ({
+      ...route,
+      element: withPageBoundary(route.element),
+    })),
+  },
+])

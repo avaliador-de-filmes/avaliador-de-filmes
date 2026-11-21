@@ -15,7 +15,10 @@ const SEARCH_STATUS = Object.freeze({
   error: 'error',
 })
 
-export default function MediaSearch({ omdbClient = defaultOmdbClient }) {
+export default function MediaSearch({
+  omdbClient = defaultOmdbClient,
+  compact = false,
+}) {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const [page, setPage] = useState(1)
@@ -86,7 +89,10 @@ export default function MediaSearch({ omdbClient = defaultOmdbClient }) {
   }
 
   return (
-    <section className="media-search" aria-labelledby="media-search-heading">
+    <section
+      className={`media-search${compact ? ' media-search--compact' : ''}`}
+      aria-labelledby="media-search-heading"
+    >
       <h2 id="media-search-heading" className="section-title">
         Buscar filmes e séries
       </h2>
@@ -105,7 +111,7 @@ export default function MediaSearch({ omdbClient = defaultOmdbClient }) {
           />
         </div>
 
-        <div className="field">
+        <div className="field media-search__type-field">
           <label htmlFor="media-search-type">Tipo</label>
           <select
             id="media-search-type"

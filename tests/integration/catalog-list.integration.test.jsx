@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { BrowserRouter } from 'react-router-dom'
 import CatalogList from '../../src/widgets/catalog-list/ui/catalog-list'
 
 const USER_ID = 'u_1'
@@ -54,6 +55,14 @@ function createFakeResources({
   }
 }
 
+function renderCatalogList(props) {
+  return render(
+    <BrowserRouter>
+      <CatalogList {...props} />
+    </BrowserRouter>,
+  )
+}
+
 describe('CatalogList', () => {
   it('renders the saved items with media metadata', async () => {
     const resources = createFakeResources({
@@ -67,10 +76,13 @@ describe('CatalogList', () => {
       ],
     })
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     expect(await screen.findByRole('heading', { name: 'The Matrix' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Breaking Bad' })).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Ver detalhes de The Matrix' }),
+    ).toHaveAttribute('href', '/media/tt0133093')
     expect(screen.getByText('Status atual: Quero ver')).toBeVisible()
     expect(screen.getByText('Status atual: Assistindo')).toBeVisible()
     expect(resources.media.listByIds).toHaveBeenCalledWith(['tt0133093', 'tt2'])
@@ -79,7 +91,7 @@ describe('CatalogList', () => {
   it('shows the empty state when the catalog has no items', async () => {
     const resources = createFakeResources({ items: [], media: [] })
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     expect(
       await screen.findByText(/Seu catálogo está vazio/),
@@ -89,7 +101,7 @@ describe('CatalogList', () => {
   it('falls back to the media id when the media record is missing', async () => {
     const resources = createFakeResources({ items: [createItem()], media: [] })
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     expect(
       await screen.findByRole('heading', { name: 'tt0133093' }),
@@ -101,7 +113,7 @@ describe('CatalogList', () => {
     const user = userEvent.setup()
     const resources = createFakeResources()
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     const select = await screen.findByLabelText('Status de The Matrix')
     await user.selectOptions(select, 'watching')
@@ -127,7 +139,7 @@ describe('CatalogList', () => {
       new Error('Falha ao atualizar o status.'),
     )
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     const select = await screen.findByLabelText('Status de The Matrix')
     await user.selectOptions(select, 'completed')
@@ -142,7 +154,7 @@ describe('CatalogList', () => {
     const user = userEvent.setup()
     const resources = createFakeResources()
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     await user.click(
       await screen.findByRole('button', {
@@ -164,7 +176,7 @@ describe('CatalogList', () => {
       new Error('Não foi possível remover.'),
     )
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     await user.click(
       await screen.findByRole('button', {
@@ -185,7 +197,7 @@ describe('CatalogList', () => {
       .mockRejectedValueOnce(new Error('Falha ao carregar o catálogo.'))
       .mockResolvedValueOnce([createItem()])
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Falha ao carregar o catálogo.',
@@ -203,7 +215,7 @@ describe('CatalogList', () => {
     const resources = createFakeResources()
     resources.catalogItems.listByUser.mockRejectedValueOnce({})
 
-    render(<CatalogList userId={USER_ID} resources={resources} />)
+    renderCatalogList({ userId: USER_ID, resources })
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(

@@ -2,25 +2,40 @@ import { Link } from 'react-router-dom'
 import MediaSearch from '../../../widgets/media-search/ui/media-search'
 import CatalogList from '../../../widgets/catalog-list/ui/catalog-list'
 import { useAuthSession } from '../../../shared/lib/use-auth-session'
+import { routePaths } from '../../../app/routes/paths'
+import Icon from '../../../shared/ui/icons'
 
 export default function CatalogPage() {
   const { userId, isLoading, isAuthenticated, error, reload } = useAuthSession()
 
   return (
-    <main className="catalog-page">
-      <header className="page-header">
-        <p className="eyebrow">Catálogo pessoal</p>
-        <h1>Meu catálogo</h1>
-        <p>
-          Busque filmes e séries, salve no catálogo e acompanhe o status de
-          acompanhamento.
-        </p>
-        <p className="back-link">
-          <Link to="/">Voltar para o início</Link>
-        </p>
+    <main className="page-shell catalog-page">
+      <div className="catalog-page__topbar">
+        <Link
+          className="button button--secondary catalog-page__back"
+          to={routePaths.profile}
+        >
+          <Icon name="arrowLeft" size={17} />
+          Voltar para o perfil
+        </Link>
+      </div>
+
+      <header className="page-hero catalog-page__hero">
+        <div>
+          <p className="eyebrow">Sua biblioteca</p>
+          <h1>Meu catálogo</h1>
+          <p>
+            Busque filmes e séries, salve no catálogo e acompanhe seu histórico
+            de visualização.
+          </p>
+        </div>
+        <span className="page-hero__badge">
+          <Icon name="bookmark" size={17} />
+          Coleção pessoal
+        </span>
       </header>
 
-      <MediaSearch />
+      <MediaSearch compact />
 
       {isLoading && <p role="status">Carregando sessão...</p>}
 

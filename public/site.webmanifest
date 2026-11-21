@@ -1,0 +1,16 @@
+{
+  "name": "CineDeck",
+  "short_name": "CineDeck",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#181A20",
+  "theme_color": "#181A20",
+  "icons": [
+    {
+      "src": "/cinedeck-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

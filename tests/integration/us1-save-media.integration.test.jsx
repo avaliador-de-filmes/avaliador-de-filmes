@@ -170,7 +170,9 @@ describe('US1 — integração do fluxo buscar → salvar → listar', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar no catálogo' }))
 
     expect(
-      await screen.findByText('Mídia salva no catálogo com status Quero ver.'),
+      await screen.findByText('Mídia salva no catálogo com status Quero ver.', {
+        selector: '.feedback--success',
+      }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Ver meu catálogo' }))

@@ -1,6 +1,6 @@
-# Avaliador de Filmes
+# CineDeck
 
-Aplicação React + Vite para buscar mídias na OMDb, salvar no catálogo pessoal,
+A plataforma CineDeck é uma aplicação React + Vite para buscar mídias na OMDb, salvar no catálogo pessoal,
 avaliar, resenhar e ler resenhas públicas. A persistência local é feita com
 JSON Server sobre os seeds de `mocks/db.json`.
 
@@ -48,6 +48,25 @@ JSON Server em `http://localhost:3001` e o Vite em `http://localhost:5173`.
 
 A porta `3001` precisa estar livre. Se estiver em uso, encerre o processo antes
 de executar o comando.
+
+## Navegação
+
+A interface usa um shell fixo com busca rápida (`Ctrl+K`), botão `+ Log` para
+registro rápido e abas inferiores no mobile.
+
+| Rota | Conteúdo |
+|---|---|
+| `/` | Feed social, destaques da comunidade, “Assistindo agora” e ranking |
+| `/explore` | Busca OMDb e descoberta por gênero |
+| `/lists` | Listas populares da comunidade |
+| `/profile` | Perfil com métricas, favoritos e dashboard de status |
+| `/catalog` | Catálogo pessoal com busca e alteração de status |
+| `/media/:mediaId` | Detalhes com hero, ficha técnica, avaliações e resenhas |
+| `/public/media/:mediaId` | Página pública somente leitura |
+
+As telas de feed, explorar, listas e perfil usam dados demonstrativos de
+`src/shared/data/demo-content.js`; catálogo, avaliações e resenhas continuam
+persistindo no JSON Server.
 
 ## Sessão simulada
 

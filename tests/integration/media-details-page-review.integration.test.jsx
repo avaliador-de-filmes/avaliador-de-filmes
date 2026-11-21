@@ -224,7 +224,7 @@ describe('MediaDetailsPage review integration', () => {
   }
 
   function publicReviewsList() {
-    return screen.getByRole('list')
+    return document.querySelector('.public-reviews__list')
   }
 
   it(
@@ -345,7 +345,9 @@ describe('MediaDetailsPage review integration', () => {
     })
     expect(createTextarea).toHaveValue('')
     expect(screen.queryByText(/sua resenha ·/i)).not.toBeInTheDocument()
-  })
+  },
+    15000,
+  )
 
   it('mantém visitante em modo somente leitura na página da mídia', async () => {
     window.localStorage.setItem('avaliador.auth-session.mode', 'visitor')

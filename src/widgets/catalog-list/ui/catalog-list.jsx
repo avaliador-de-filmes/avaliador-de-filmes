@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   CATALOG_ITEM_STATUS_OPTIONS,
   getCatalogStatusLabel,
@@ -7,6 +8,7 @@ import { getMediaTypeLabel } from '../../../entities/media/model/media-type-labe
 import MediaPoster from '../../../entities/media/ui/media-poster'
 import { updateCatalogItemStatus } from '../../../features/update-status/model/update-status'
 import { removeCatalogItem } from '../../../features/update-status/model/remove-catalog-item'
+import { getMediaPath } from '../../../app/routes/paths'
 import { jsonServerResources } from '../../../shared/api/json-server/resources'
 import { announceToLiveRegion } from '../../../shared/lib/accessibility'
 
@@ -134,7 +136,10 @@ export default function CatalogList({
   }
 
   return (
-    <section className="catalog-list" aria-labelledby="catalog-list-heading">
+    <section
+      className="content-section catalog-list"
+      aria-labelledby="catalog-list-heading"
+    >
       <h2 id="catalog-list-heading" className="section-title">
         Meu catálogo
       </h2>
@@ -176,53 +181,59 @@ export default function CatalogList({
 
             return (
               <li key={entry.item.id} className="catalog-item">
-                <MediaPoster
-                  className="catalog-item__poster"
-                  src={entry.media?.posterUrl}
-                  alt={`Capa de ${title}`}
-                />
+                <Link
+                  className="catalog-item__link"
+                  to={getMediaPath(entry.item.mediaId)}
+                  aria-label={`Ver detalhes de ${title}`}
+                >
+                  <MediaPoster
+                    className="catalog-item__poster"
+                    src={entry.media?.posterUrl}
+                    alt={`Capa de ${title}`}
+                  />
 
-                <div className="catalog-item__body">
-                  <h3 className="catalog-item__title">{title}</h3>
-                  <p className="catalog-item__meta">
-                    {entry.media?.year ?? '—'} ·{' '}
-                    {getMediaTypeLabel(entry.media?.type)}
-                  </p>
-                  <p className="catalog-item__status">
-                    Status atual: {getCatalogStatusLabel(entry.item.status)}
-                  </p>
-
-                  <div className="catalog-item__actions">
-                    <div className="field field--inline">
-                      <label className="sr-only" htmlFor={statusFieldId}>
-                        Status de {title}
-                      </label>
-                      <select
-                        id={statusFieldId}
-                        value={entry.item.status}
-                        disabled={isPending}
-                        onChange={(event) =>
-                          handleStatusChange(entry, event.target.value)
-                        }
-                      >
-                        {CATALOG_ITEM_STATUS_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="button button--danger"
-                      onClick={() => handleRemove(entry)}
-                      disabled={isPending}
-                      aria-label={`Remover ${title} do catálogo`}
-                    >
-                      {isPending ? 'Removendo...' : 'Remover'}
-                    </button>
+                  <div className="catalog-item__body">
+                    <h3 className="catalog-item__title">{title}</h3>
+                    <p className="catalog-item__meta">
+                      {entry.media?.year ?? '—'} ·{' '}
+                      {getMediaTypeLabel(entry.media?.type)}
+                    </p>
+                    <p className="catalog-item__status">
+                      Status atual: {getCatalogStatusLabel(entry.item.status)}
+                    </p>
                   </div>
+                </Link>
+
+                <div className="catalog-item__actions">
+                  <div className="field field--inline">
+                    <label className="sr-only" htmlFor={statusFieldId}>
+                      Status de {title}
+                    </label>
+                    <select
+                      id={statusFieldId}
+                      value={entry.item.status}
+                      disabled={isPending}
+                      onChange={(event) =>
+                        handleStatusChange(entry, event.target.value)
+                      }
+                    >
+                      {CATALOG_ITEM_STATUS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="button button--danger"
+                    onClick={() => handleRemove(entry)}
+                    disabled={isPending}
+                    aria-label={`Remover ${title} do catálogo`}
+                  >
+                    {isPending ? 'Removendo...' : 'Remover'}
+                  </button>
                 </div>
               </li>
             )

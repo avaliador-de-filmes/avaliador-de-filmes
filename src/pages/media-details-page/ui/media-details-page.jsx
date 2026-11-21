@@ -24,6 +24,8 @@ import {
 import ReviewForm from '../../../features/review-media/ui/review-form'
 import PublicReviews from '../../../widgets/public-reviews/ui/public-reviews'
 import OmdbFallback from '../../../shared/ui/omdb-fallback'
+import { POPULAR_LISTS } from '../../../shared/data/demo-content'
+import Icon from '../../../shared/ui/icons'
 
 const DETAIL_STATUS = Object.freeze({
   loading: 'loading',
@@ -47,6 +49,156 @@ const REVIEW_ELIGIBILITY_STATUS = Object.freeze({
   ready: 'ready',
   error: 'error',
 })
+
+function RatingHistogram({ ratings }) {
+  const values = [5, 4, 3, 2, 1]
+  const counts = values.map(
+    (value) => ratings.filter((rating) => Number(rating?.value) === value).length,
+  )
+  const maxCount = Math.max(...counts, 1)
+
+  if (ratings.length === 0) {
+    return null
+  }
+
+  return (
+    <section className="rating-histogram" aria-labelledby="rating-histogram-title">
+      <h3 id="rating-histogram-title">Consenso da comunidade</h3>
+      <ul>
+        {values.map((value, index) => (
+          <li key={value}>
+            <span className="rating-histogram__value">{value}★</span>
+            <span className="rating-histogram__track">
+              <span
+                style={{
+                  '--histogram-width': `${(counts[index] / maxCount) * 100}%`,
+                }}
+              />
+            </span>
+            <span className="rating-histogram__count">{counts[index]}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const FRIEND_ACTIVITY = [
+  {
+    name: 'Marina Alves',
+    initials: 'MA',
+    accent: '#BB2649',
+    score: 5,
+    detail: 'assistiu há 2 dias',
+  },
+  {
+    name: 'Caio Nogueira',
+    initials: 'CN',
+    accent: '#2563EB',
+    score: 4,
+    detail: 'avaliou esta semana',
+  },
+  {
+    name: 'Lia Prado',
+    initials: 'LP',
+    accent: '#0D9488',
+    score: 5,
+    detail: 'adicionou à lista',
+  },
+]
+
+function DetailFacts({ media }) {
+  const genres = Array.isArray(media.genres) ? media.genres : []
+
+  return (
+    <section className="detail-card detail-facts" aria-labelledby="detail-facts-title">
+      <h2 id="detail-facts-title">Ficha técnica</h2>
+      <dl className="detail-facts__list">
+        <div>
+          <dt>Formato</dt>
+          <dd>{getMediaTypeLabel(media.type)}</dd>
+        </div>
+        <div>
+          <dt>Ano</dt>
+          <dd>{media.year ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Nota IMDb</dt>
+          <dd>{media.imdbRating ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Gêneros</dt>
+          <dd>
+            {genres.length > 0 ? (
+              <span className="pill-row">
+                {genres.map((genre) => (
+                  <span key={genre} className="pill">
+                    {genre}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              '—'
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="streaming-block">
+        <h3>Onde assistir</h3>
+        <div className="streaming-row">
+          <span>Max</span>
+          <span>Prime Video</span>
+          <span>Apple TV</span>
+        </div>
+        <p>Disponibilidade ilustrativa para demonstração.</p>
+      </div>
+    </section>
+  )
+}
+
+function SocialAside() {
+  return (
+    <aside className="detail-right" aria-label="Contexto social">
+      <section className="detail-card" aria-labelledby="friends-activity-title">
+        <h2 id="friends-activity-title">Atividade dos amigos</h2>
+        <ul className="friend-activity">
+          {FRIEND_ACTIVITY.map((friend) => (
+            <li key={friend.name}>
+              <span
+                className="avatar avatar--sm"
+                style={{ '--avatar-accent': friend.accent }}
+                aria-hidden="true"
+              >
+                {friend.initials}
+              </span>
+              <span className="friend-activity__body">
+                <strong>{friend.name}</strong>
+                <span>{friend.detail}</span>
+              </span>
+              <span className="friend-activity__score">
+                <Icon name="star" size={13} filled />
+                {friend.score}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="detail-card" aria-labelledby="lists-including-title">
+        <h2 id="lists-including-title">Listas que incluem esta obra</h2>
+        <ul className="mini-list-stack">
+          {POPULAR_LISTS.slice(0, 2).map((list) => (
+            <li key={list.id}>
+              <strong>{list.title}</strong>
+              <span>{list.count} obras · por {list.owner}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </aside>
+  )
+}
 
 function RatingSection({ userId, mediaId, isAuthenticated, resources }) {
   const [ratings, setRatings] = useState([])
@@ -135,6 +287,7 @@ function RatingSection({ userId, mediaId, isAuthenticated, resources }) {
   return (
     <>
       <RatingSummary mediaId={mediaId} ratings={ratings} />
+      <RatingHistogram ratings={ratings} />
 
       {!isAuthenticated ? (
         <RatingEditor
@@ -478,78 +631,119 @@ export default function MediaDetailsPage({
 
       {status === DETAIL_STATUS.success && media && (
         <>
-          <article className="media-details" aria-labelledby="media-title">
-            <MediaPoster
-              className="media-details__poster"
-              src={media.posterUrl}
-              alt={`Capa de ${media.title}`}
-              loading="eager"
+          <header className="detail-hero">
+            <div
+              className="detail-hero__backdrop"
+              style={
+                media.posterUrl
+                  ? { backgroundImage: `url(${media.posterUrl})` }
+                  : undefined
+              }
+              aria-hidden="true"
             />
-
-            <div className="media-details__body">
+            <div className="detail-hero__veil" aria-hidden="true" />
+            <div className="detail-hero__content">
               <p className="eyebrow">{getMediaTypeLabel(media.type)}</p>
               <h1 id="media-title">{media.title}</h1>
-              <p className="media-details__meta">
+              <p className="detail-hero__meta">
                 {media.year}
                 {media.imdbRating !== null && media.imdbRating !== undefined
                   ? ` · IMDb ${media.imdbRating}`
                   : ''}
+                {Array.isArray(media.genres) && media.genres.length > 0
+                  ? ` · ${media.genres.join(' · ')}`
+                  : ''}
               </p>
-
-              {warning && (
-                <p className="feedback feedback--warning" role="status">
-                  {warning}
-                </p>
-              )}
-
-              {Array.isArray(media.genres) && media.genres.length > 0 && (
-                <p>
-                  <strong>Gêneros:</strong> {media.genres.join(', ')}
-                </p>
-              )}
-
-              <p>{media.plot ?? 'Sinopse não disponível.'}</p>
+              <div className="detail-hero__actions">
+                <a className="button" href="#user-actions">
+                  Avaliar / Registrar
+                </a>
+                <Link
+                  className="button button--secondary"
+                  to={`/public/media/${media.id}`}
+                >
+                  Página pública
+                </Link>
+              </div>
             </div>
-          </article>
+          </header>
 
-          <p className="back-link">
-            <Link to={`/public/media/${media.id}`}>
-              Ver página pública (somente leitura)
-            </Link>
-          </p>
-
-          {isSessionLoading && <p role="status">Carregando sessão...</p>}
-
-          {!isSessionLoading && sessionError && (
-            <div className="feedback feedback--error" role="alert">
-              <p>
-                Não foi possível carregar a sessão:{' '}
-                {sessionError.message ?? 'erro desconhecido.'}
-              </p>
-              <button
-                type="button"
-                className="button button--secondary"
-                onClick={reloadSession}
-              >
-                Tentar novamente
-              </button>
-            </div>
+          {warning && (
+            <p className="feedback feedback--warning" role="status">
+              {warning}
+            </p>
           )}
 
-          {!isSessionLoading && !sessionError && (
-            <>
-              <SaveMediaControls
-                key={media.id}
-                userId={userId}
-                media={media}
-                isAuthenticated={isAuthenticated}
-                resources={resources}
-              />
+          <div className="detail-layout">
+            <aside className="detail-left" aria-label="Ações e ficha técnica">
+              <div className="detail-poster-wrap">
+                <MediaPoster
+                  className="media-details__poster"
+                  src={media.posterUrl}
+                  alt={`Capa de ${media.title}`}
+                  loading="eager"
+                />
+              </div>
+
+              <div id="user-actions" className="detail-actions">
+                {isSessionLoading && <p role="status">Carregando sessão...</p>}
+
+                {!isSessionLoading && sessionError && (
+                  <div className="feedback feedback--error" role="alert">
+                    <p>
+                      Não foi possível carregar a sessão:{' '}
+                      {sessionError.message ?? 'erro desconhecido.'}
+                    </p>
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      onClick={reloadSession}
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
+                )}
+
+                {!isSessionLoading && !sessionError && (
+                  <>
+                    <SaveMediaControls
+                      key={media.id}
+                      userId={userId}
+                      media={media}
+                      isAuthenticated={isAuthenticated}
+                      resources={resources}
+                    />
+                    <RatingSection
+                      key={`${media.id}::${userId ?? ''}::${isAuthenticated}`}
+                      userId={userId}
+                      mediaId={mediaId}
+                      isAuthenticated={isAuthenticated}
+                      resources={resources}
+                    />
+                  </>
+                )}
+              </div>
+
+              <DetailFacts media={media} />
+            </aside>
+
+            <div className="detail-center">
+              <section
+                className="detail-card detail-overview"
+                aria-labelledby="synopsis-title"
+              >
+                <p className="eyebrow">Sobre a obra</p>
+                <h2 id="synopsis-title">Sinopse</h2>
+                <p>{media.plot ?? 'Sinopse não disponível.'}</p>
+              </section>
 
               <section
-                className="media-reviews"
+                className="media-reviews detail-card"
                 aria-label="Resenhas da mídia"
               >
+                <p className="eyebrow">Comunidade</p>
+                <h2>Resenhas e avaliações</h2>
+
                 {effectiveOwnReviewStatus === OWN_REVIEW_STATUS.loading && (
                   <p role="status">Carregando sua resenha...</p>
                 )}
@@ -688,15 +882,10 @@ export default function MediaDetailsPage({
                   onDeleteReview={canMutateReview ? handleDeleteReview : undefined}
                 />
               </section>
-              <RatingSection
-                key={`${media.id}::${userId ?? ''}::${isAuthenticated}`}
-                userId={userId}
-                mediaId={mediaId}
-                isAuthenticated={isAuthenticated}
-                resources={resources}
-              />
-            </>
-          )}
+            </div>
+
+            <SocialAside />
+          </div>
         </>
       )}
     </main>
