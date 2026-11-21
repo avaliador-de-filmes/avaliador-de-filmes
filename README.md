@@ -150,3 +150,7 @@ Porém, nós também sentimos que o Spec Kit deixa o desenvolvimento meio travad
 
 - O que fariam diferente com outro framework?
 Pelo que eu pude ler referente aos outros frameworks, alguns deles permitem um fluxo mais fluido de desenvolvimento e aplicação, porém a gestão das tarefas que o Spec Kit fornece me parece melhor, ainda mais na hora de dividir entre o grupo. Então, por mais que os outros tenham um fluxo mais livre, permitindo um desenvolvimento mais contínuo, acredito que a gestão seria bem mais complicada.
+
+## Link Repositorio
+
+https://github.com/avaliador-de-filmes/avaliador-de-filmes.git
